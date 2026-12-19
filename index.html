@@ -3652,7 +3652,7 @@ VIEWS.push('guide');VIEW_T.guide='How to use';
 {const a=aiBar;aiBar=function(c){return a(c).replace('</div><div class="btns">',`<button type="button" class="glink" data-gguide>사용법 보기</button></div><div class="btns">`)}}
 document.addEventListener('click',e=>{if(e.target.closest('[data-gguide]'))go('guide')});
 
-const NA_BUILD='1797707267';
+const NA_BUILD='1797707589';
 /* ===================== v11 · friendly length, merged analysis, timeline, home ===================== */
 /* ---------- length: pick roughly, we calculate ---------- */
 function lenCalcUS(st){const w=+st.words||0,t=+st.target||1,chw=Math.round(w/t/50)*50,bk=+st.books||1,P=paperOf(w,true);
@@ -3848,9 +3848,10 @@ const syKeys=new Map();
 async function syKey(code,salt){const k=syNorm(code)+'|'+salt;if(syKeys.has(k))return syKeys.get(k);
  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode('novel-atelier-sync|'+syNorm(code)),'PBKDF2',false,['deriveKey']);
  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:syU8(salt),iterations:210000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);syKeys.set(k,key);return key}
-function syDevice(){if(!LIB.devId){LIB.devId=Array.from(crypto.getRandomValues(new Uint8Array(3)),x=>SYA[x%32]).join('');
-  const touch=matchMedia('(pointer:coarse)').matches;LIB.devName=uiMode==='phone'||(touch&&Math.min(screen.width,screen.height)<600)?'휴대폰':touch?'태블릿':'PC';saveLib()}
- return {id:LIB.devId,name:LIB.devName||'기기'}}
+function syKind(){const u=navigator.userAgent||'';if(/iPhone|iPod|Android.*Mobile|Mobile.*Firefox/i.test(u))return'휴대폰';if(/iPad|Android/i.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))return'태블릿';return'PC'}
+function syDevice(){if(!LIB.devId){LIB.devId=Array.from(crypto.getRandomValues(new Uint8Array(3)),x=>SYA[x%32]).join('');saveLib()}
+ const k=syKind();if(LIB.devName!==k){const old=LIB.devName?`NovelAtelier_동기화_${LIB.devName}_${LIB.devId}.json`:'';LIB.devName=k;saveLib();if(old&&FOLDER&&!folderNeeds)FOLDER.removeEntry(old).catch(()=>{})}
+ return {id:LIB.devId,name:LIB.devName}}
 const syFile=()=>{const d=syDevice();return `NovelAtelier_동기화_${d.name}_${d.id}.json`};
 LIB.syncAt=LIB.syncAt&&typeof LIB.syncAt==='object'?LIB.syncAt:{};LIB.syncSeen=LIB.syncSeen&&typeof LIB.syncSeen==='object'?LIB.syncSeen:{};
 
@@ -3887,6 +3888,7 @@ async function syExport(){if(!LIB.syncCode)return syStart();const p=await syPack
  dlFallback(name,p.text);renderLibrary();toast(`작품 ${p.n}개를 암호화한 동기화 파일을 저장했어요`)}
 async function syImportText(txt,quiet){let o;try{o=JSON.parse(txt)}catch{toast('파일을 읽지 못했어요');return null}
  if(o?.kind!=='novel-atelier-sync'){toast('Novel Atelier 동기화 파일이 아니에요');return null}
+ if(o.devId&&o.devId===LIB.devId){if(!quiet)toast('이 파일은 이 기기가 보낸 거예요. 다른 기기가 만든 동기화 파일을 골라 주세요');return null}
  let code=LIB.syncCode;if(!code){code=await syAskCode('이 파일을 만든 기기의 동기화 코드를 넣어 주세요');if(!code)return null}
  let p;try{p=await syOpen(o,code)}catch{if(!quiet)toast('코드가 맞지 않아 열 수 없어요. 두 기기의 동기화 코드가 같은지 확인해 주세요');return null}
  if(!LIB.syncCode){LIB.syncCode=syNorm(code);saveLib()}
