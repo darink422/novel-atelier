@@ -978,7 +978,7 @@ html.navc .brand{flex-direction:column}
 .side{gap:14px!important}
 
 /* no book yet: only My page */
-html.nobook #curBook,html.nobook #nav button:not([data-v="library"]),html.nobook #nav .navh:not(:first-child),html.nobook #naFab{display:none!important}
+html.nobook #curBook,html.nobook #nav button:not([data-v="library"]):not([data-v="guide"]),html.nobook #nav .navh:not(:first-child),html.nobook #naFab{display:none!important}
 
 /* Claude corner button + sheet */
 #fab{display:none!important}
@@ -1293,6 +1293,46 @@ html.phone .view{padding:16px 14px 0!important}
 @media (max-width:760px){.g2c,.kn3{grid-template-columns:minmax(0,1fr)}.smr{grid-template-columns:minmax(0,1fr) auto}.smr .sgo{grid-column:1/-1}.atab .ah,.atab .ar{grid-template-columns:minmax(0,1fr) 60px 70px}.atab .ah span:nth-child(4),.atab .ar span:nth-child(4){display:none}.smalls{padding-left:0}}
 
 .bigc .rng input,.smr .rng input{width:54px!important;min-width:0!important;flex:none!important;height:30px!important;border-radius:8px!important}
+/* manuscript body */
+.txtf em{font-style:normal;font-weight:500;color:var(--mut);margin-left:6px}
+#ep-text{font-family:'Hahmlet','Newsreader',serif;font-size:15px;line-height:1.85;min-height:320px;resize:vertical}
+.txh{display:block;font-size:12px;color:var(--mut);margin-top:6px}
+.chk:has(#impAI){display:none!important}
+.glink{border:0;background:none;padding:0;margin-top:2px;font:inherit;font-size:12px;color:var(--accent-ink);text-decoration:underline;text-underline-offset:2px;cursor:pointer;justify-self:start}
+/* guide */
+#v-guide .scroll{padding:2px 4px 48px}
+.gwrap{max-width:900px;display:grid;gap:18px}
+.gflow{display:flex;align-items:stretch;gap:10px}
+.gflow>div{flex:1;display:grid;gap:4px;padding:16px 18px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.gflow b{width:26px;height:26px;border-radius:8px;background:var(--violet);color:#fff;display:grid;place-items:center;font-size:13px}
+.gflow strong{font-size:16px}
+.gflow span{font-size:13px;color:var(--mut)}
+.gflow>i{align-self:center;font-style:normal;color:var(--mut)}
+.glead{margin:0;font-size:14.5px;line-height:1.75}
+.gstep{display:grid;grid-template-columns:40px minmax(0,1fr);gap:16px;padding:22px 24px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.gnum{width:40px;height:40px;border-radius:12px;background:light-dark(#efeafe,#2a2638);color:var(--accent-ink);display:grid;place-items:center;font-weight:700;font-size:17px}
+.gbody h2{margin:6px 0 12px;font-size:18px}
+.gbody h3{margin:16px 0 6px;font-size:14px;color:var(--accent-ink)}
+.gl{margin:0;padding-left:20px;display:grid;gap:8px;font-size:14px;line-height:1.7}
+.gsub{margin:6px 0 0;padding-left:18px;display:grid;gap:4px;font-size:13.5px;color:var(--mut)}
+.gtip{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:light-dark(#f6f3ff,#221f2e);font-size:13.5px;line-height:1.65}
+.gbtn{display:inline-block;padding:1px 9px;border-radius:8px;border:1px solid var(--line);background:var(--surface2);font-size:12.5px;font-weight:600;white-space:nowrap}
+.gbtn.ai{background:var(--violet);border-color:var(--violet);color:#fff}
+.gwrap code{font-size:12.5px;padding:1px 6px;border-radius:6px;background:light-dark(#f1eefa,#2a2738)}
+.gwrap kbd{font:inherit;font-size:12.5px;padding:1px 7px;border-radius:6px;border:1px solid var(--line);background:var(--surface2)}
+.gwhere{display:grid;gap:8px}
+.gwhere>div{display:grid;gap:2px;padding:10px 12px;border-radius:10px;background:light-dark(#faf9fe,#1c1a26)}
+.gwhere b{font-size:13.5px}
+.gwhere span{font-size:13px;color:var(--mut);line-height:1.6}
+.gsafe,.gfaq{padding:20px 24px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.gsafe h2,.gfaq h2{margin:0 0 10px;font-size:16px}
+.gsafe ul{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14px;line-height:1.65}
+.gfaq details{border-top:1px solid var(--line);padding:10px 0}
+.gfaq details:first-of-type{border-top:0}
+.gfaq summary{cursor:pointer;font-size:14px;font-weight:600}
+.gfaq p{margin:8px 0 0;font-size:13.5px;line-height:1.7;color:var(--mut)}
+.gend{justify-content:flex-start}
+@media (max-width:760px){.gflow{flex-direction:column}.gflow>i{display:none}.gstep{grid-template-columns:minmax(0,1fr)}.gnum{width:32px;height:32px}}
 </style>
 </head>
 <body>
@@ -2293,7 +2333,7 @@ async function renderBackupTab(box){let a=null,err=false;try{a=bkSrc==='cloud'?(
  L.onclick=async e=>{const b=e.target.closest('[data-rs]');if(!b)return;const m=a.find(x=>x.id===b.dataset.rs);b.disabled=true;try{const s=bkSrc==='cloud'?await cloudLoad(m):await snapLoad(m.id);await restoreStory(s,`${fmtT(m.ts)} · ${m.reason||''}`)}catch{toast('이 백업을 읽지 못했어요')}b.disabled=false;if(view==='files')renderFiles()}}
 function renderExportTab(box){const c=(k,t,d,ext)=>`<button class="exc glass" type="button" data-ex="${k}"><span class="ext">${ext}</span><b>${t}</b><span>${d}</span></button>`;
  box.innerHTML=`<div class="exgrid">${c('xlsx','Excel 표','화 목록, 인물, 복선, 독자 질문, 세계관, 연표, 아크, 아이디어를 시트별로 정리해요. 필터와 정렬이 돼요.','.xlsx')}${c('docx','Word 설정집','작품 설정, 아크, 인물 프로필, 세계관, 연표, 복선, 화별 개요를 한 문서로 묶어요. 출력해서 보기 좋아요.','.docx')}${c('md','Markdown 설정집','같은 내용을 텍스트로. Notion, Obsidian 같은 메모 앱에 그대로 붙여 넣을 수 있어요.','.md')}${c('txt','목차','한 줄에 한 화씩, 번호와 제목과 줄거리. 플랫폼 연재 관리나 공유용이에요.','.txt')}${c('json','전체 백업','모든 내용이 그대로 들어 있어 다시 불러올 수 있는 유일한 형식이에요. Backup 탭에서 복원해요.','.json')}</div>
- <p class="note" style="margin-top:16px">원고 본문은 이 앱에 저장하지 않아요. 내보내기에는 구조, 설정, 메모가 들어가요.</p>`}
+ <p class="note" style="margin-top:16px">내보내기에는 구조, 설정, 메모가 들어가요. 원고 본문은 Files의 전체 백업과 Claude에게 보내기 파일에 들어가요.</p>`}
 
 /* ---------- manuscript / outline import ---------- */
 const HEAD_RE=/^\s{0,3}(?:#{1,4}\s*)?(?:(?:제\s*)?(\d{1,4})\s*(?:화|회|장|편)(?![가-힣])|(?:episode|ep|chapter|ch)\.?\s*(\d{1,4})\b|(프롤로그|에필로그|prologue|epilogue))\s*[.:·\-–—)]?\s*(.*)$/i;
@@ -2322,7 +2362,7 @@ async function readFileText(f){const n=f.name.toLowerCase();if(n.endsWith('.docx
 function renderImportTab(box){const ms=impMode==='ms';
  box.innerHTML=`<div class="imp"><div class="glass impin">
  <div class="ch"><div class="seg sm" id="impMode"><button type="button" data-im="ms" aria-pressed="${ms}">원고 · Manuscript</button><button type="button" data-im="ol" aria-pressed="${!ms}">목차 · Outline</button></div><label class="btn sm">파일 열기<input type="file" id="impFile" accept=".txt,.md,.docx,text/plain" hidden></label></div>
- <p class="note">${ms?'이미 쓴 원고를 통째로 붙여 넣거나 파일(.txt .md .docx)을 여세요. "1화", "제12화", "Chapter 3", "# 제목" 같은 줄을 기준으로 화를 나눠요. 원고 본문은 저장하지 않고 글자 수와 정리 결과만 남겨요.':'한 줄에 한 화씩 적은 목차를 붙여 넣으세요. "12화 제목 - 줄거리" 형식이면 제목과 줄거리를 나눠요. "# 1부 제목"이나 "[1부]" 줄은 아크로 만들어요.'}</p>
+ <p class="note">${ms?'이미 쓴 원고를 통째로 붙여 넣거나 파일(.txt .md .docx)을 여세요. "1화", "제12화", "Chapter 3", "# 제목" 같은 줄을 기준으로 화를 나눠요. 본문은 각 챕터의 원고 탭에 저장돼요.':'한 줄에 한 화씩 적은 목차를 붙여 넣으세요. "12화 제목 - 줄거리" 형식이면 제목과 줄거리를 나눠요. "# 1부 제목"이나 "[1부]" 줄은 아크로 만들어요.'}</p>
  <textarea id="impTxt" placeholder="${ms?'1화 안개 속의 귀항\n...원고...\n\n2화 멈춘 등대\n...':'# 1부 귀향\n1화 안개 속의 귀항 - 서윤이 8년 만에 섬에 돌아온다\n2화 멈춘 등대 - ...'}">${esc(impRaw)}</textarea></div>
  <div class="glass impout" id="impOut"></div></div>`;renderImpOut()}
 function renderImpOut(){const box=$('#impOut');if(!box)return;const ms=impMode==='ms';
@@ -2340,7 +2380,7 @@ async function impApply(){const items=impItems||[];if(!items.length)return;const
  if(!isSample)await takeSnap('불러오기 직전 자동',{force:true});mark(true);
  if(impWhere==='replace'||isSample){const t=S.meta.title;S=blankStory();S.eps=[];if(impWhere!=='replace'&&!isSample)S.meta.title=t;isSample=false;$('#banner').hidden=true;sel={e:null,c:null,f:null,a:null}}
  const startN=S.eps.length,made=[];let lastArc=null;IMPQ.texts={};
- items.forEach((x,k)=>{const e=newEp(startN+k+1);e.title=x.title||`${startN+k+1}화`;e.summary=x.summary||'';if(ms){e.words=x.words||'';e.status='draft';IMPQ.texts[e.id]=x.text}S.eps.push(e);made.push(e.id);
+ items.forEach((x,k)=>{const e=newEp(startN+k+1);e.title=x.title||`${startN+k+1}화`;e.summary=x.summary||'';if(ms){e.words=x.words||'';e.status='draft';IMPQ.texts[e.id]=x.text;e.text=x.text}S.eps.push(e);made.push(e.id);
   if(x.arc&&x.arc!==lastArc){S.arcs.push({id:nid('a'),title:x.arc,from:e.id,summary:'',beat:''});lastArc=x.arc}});
  fixOrd();fixArcs();fixSel();dirty=true;commit();renderAll();toast(`${items.length}화를 불러왔어요 ✦`);
  if(ms&&impAI&&$('#impAI')?.checked!==false){IMPQ.queue=made.slice();IMPQ.done=0;IMPQ.total=made.length;IMPQ.log=[];runImpAI()}else{impItems=null;impRaw='';go('episodes')}}
@@ -2888,7 +2928,7 @@ $('#naFab').addEventListener('click',()=>railToggle());
 openRail=function(){railToggle(true)};
 $('#curBook').addEventListener('click',()=>go('library'));
 function renderCurBook(){const c=$('#curBook');if(!c)return;c.innerHTML=hasBook()?`<small>Writing</small><b>${esc(S.meta.title||'제목 없는 소설')}</b>`:`<small>My novels</small><b>작품을 골라 주세요</b>`;document.documentElement.classList.toggle('nobook',!hasBook())}
-{const a=renderView;renderView=function(){document.title='Novel Atelier';if(!hasBook()&&view!=='library')view='library';a();if(view==='library')renderLibrary();renderCurBook()}}
+{const a=renderView;renderView=function(){document.title='Novel Atelier';if(!hasBook()&&view!=='library'&&view!=='guide')view='library';a();if(view==='library')renderLibrary();renderCurBook()}}
 {const a=renderAll;renderAll=function(){a();renderCurBook();renderOvInfo();if(view==='library')renderLibrary()}}
 /* rail becomes a "talk with Claude" sheet */
 $('#rail .rhd div span').textContent='작품 정보를 담아 내 Claude 채팅으로 보내요';
@@ -3338,6 +3378,66 @@ function kpSetup(st){if(!st.market||!st.preset)return '<p class="tip">앞 단계
  <div class="kpv">${kp.map(g=>`<div class="kpg"><p class="sec">${esc(g.group)}</p>${g.items.map(it=>`<div class="kpi"><b>${esc(it.t)}</b><span>${esc(it.d)}</span></div>`).join('')}</div>`).join('')||'<p class="note">이 조합의 핵심 포인트를 불러오지 못했어요.</p>'}</div>`}
 
 Object.assign(window.NA||{},{openPanel,applyAIObj,renderBig,sendToClaude,get thTab(){return thTab},get epTab(){return epTab}});
+
+/* ===================== v10.1 · manuscript body + how-to guide ===================== */
+/* manuscript body lives in each chapter (e.text); IndexedDB copy carries large books if browser storage fills */
+const txtCount=t=>mk()==='us'?(String(t||'').trim()?String(t).trim().split(/\s+/).length:0):String(t||'').replace(/\r?\n/g,'').length;
+{const a=renderEpEd;renderEpEd=function(){a();if(edMode==='arc'||epTab!=='draft')return;const e=S.eps.find(x=>x.id===sel.e);if(!e)return;const box=$('#epEd'),tabs=box.querySelector('.seg.tabs');if(!tabs||box.querySelector('#ep-text'))return;
+ const us=mk()==='us',U2=unitN();
+ const anchor=[...box.querySelectorAll('.info')].pop()||tabs;
+ anchor.insertAdjacentHTML(anchor===tabs?'afterend':'beforebegin',`<label class="f txtf"><span>Text · ${U2} 본문 <em id="txN">${txtCount(e.text).toLocaleString()}${us?' words':'자'}</em></span><textarea id="ep-text" data-f="text" rows="18" placeholder="여기에 이 ${U2}의 본문을 쓰거나 붙여 넣으세요. 다른 곳(Word, Google Docs)에서 쓴다면 비워 두고, Claude에게 보낼 때 그 파일을 함께 올려도 돼요.">${esc(e.text||'')}</textarea><small class="txh">본문은 이 작품 파일에 함께 저장되고, Claude에게 보내기를 누르면 같이 전달돼요. 글자 수는 자동으로 채워져요.</small></label>`)}}
+$('#epEd').addEventListener('input',ev=>{if(ev.target.id!=='ep-text')return;const e=S.eps.find(x=>x.id===sel.e);if(!e)return;const n=txtCount(ev.target.value);e.words=n||'';const w=$('#ep-words');if(w)w.value=n||'';const c=$('#txN');if(c)c.textContent=n.toLocaleString()+(mk()==='us'?' words':'자')});
+
+/* how-to guide */
+function renderGuide(){const box=$('#guideBody');if(!box)return;const us=!hasBook()||mk()==='us',U2=hasBook()?unitN():'챕터',mac=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent);const P=mac?'⌘ + V':'Ctrl + V';
+ const step=(n,t,body)=>`<section class="gstep"><div class="gnum">${n}</div><div class="gbody"><h2>${t}</h2>${body}</div></section>`;
+ const li=a=>`<ol class="gl">${a.map(x=>`<li>${x}</li>`).join('')}</ol>`;
+ const B=t=>`<span class="gbtn">${t}</span>`,BA=t=>`<span class="gbtn ai">${t}</span>`;
+ box.innerHTML=`<div class="gwrap">
+ <div class="gflow"><div><b>1</b><strong>쓰기</strong><span>사이트에 계획과 원고를 써요</span></div><i>→</i><div><b>2</b><strong>보내기</strong><span>작품 파일을 Claude 채팅에 올려요</span></div><i>→</i><div><b>3</b><strong>반영하기</strong><span>Claude가 준 분석 파일을 불러와요</span></div></div>
+ <p class="glead">계획은 짧게 적고, 분석은 Claude에게 맡기는 방식이에요. 등장인물, 전후 변화, 엔딩 훅, 복선, 독자가 아는 정보, 계획대로 가는지는 직접 적지 않아도 Claude가 채워요. 추가 요금은 없어요. 지금 쓰는 Claude 구독 안에서 이 프로젝트 채팅으로 주고받아요.</p>
+
+ ${step(1,'쓰기 · 계획은 짧게, 원고는 편하게',`
+  <h3>처음 한 번</h3>${li([`My novels에서 ${B('＋ 새로운 소설 쓰기')}를 눌러요.`,'제목 → 시장·장르 → <b>장르 핵심</b>(이 장르 독자가 기대하는 것) → 분량 → 전개 방식 순서로 골라요. 고를 때마다 이유와 기준을 알려 줘요.',`<b>Big picture · 큰 그림</b>에서 ${B('전개 방식으로 초안 만들기')}를 누르고, 큰 에피소드 이름과 ${U2} 범위를 내 이야기에 맞게 고쳐요. 큰 에피소드 안에 작은 에피소드를 넣어 두면 Claude가 그 계획과 원고를 비교해요.`])}
+  <h3>${U2}마다</h3>${li([`<b>${us?'Chapters':'Episodes'}</b>에서 ${B(us?'＋ New chapter':'＋ New episode')}로 ${U2}를 만들고, 줄을 누르면 오른쪽에 창이 열려요.`,`<b>계획</b> 탭: 제목, 역할, 긴장도, 속도, 한 줄 계획, 독자에게 줄 보상만 정해요. 1~2분이면 충분해요.`,`<b>원고</b> 탭: 본문을 쓰거나 붙여 넣어요. 글자 수는 자동으로 세요. Word나 Google Docs에서 쓰는 게 편하면 거기서 써도 돼요. 그때는 보낼 때 그 파일도 함께 올려요.`,'<b>✦ Claude 분석</b> 탭은 비워 둬요. 3단계에서 Claude가 채워요.'])}
+  <p class="gtip">이미 쓴 원고가 있다면 <b>${us?'Manuscript':'Serial'} → 불러오기</b>에 통째로 붙여 넣으면 "Chapter 3", "12화" 같은 줄을 기준으로 ${U2}가 나뉘고 본문도 저장돼요.</p>`)}
+
+ ${step(2,'보내기 · 작품 파일을 Claude에게',`
+  ${li([`${BA('Claude에게 보내기')}를 눌러요. Overview, Big picture, Threads, 오른쪽 아래 ✦ 창에 있어요.`,`세 가지가 한 번에 일어나요.<ul class="gsub"><li>작품 파일이 <b>다운로드 폴더</b>에 저장돼요. 이름은 <code>제목_Claude분석요청_날짜.json</code>이에요.</li><li>“이 파일을 분석해 줘” 요청 문장이 복사돼요.</li><li>이 소설의 <b>Claude 프로젝트 채팅</b>이 새 탭으로 열려요.</li></ul>`,`열린 채팅 입력창에 방금 받은 파일을 올려요. 클립 📎 버튼으로 고르거나, 다운로드 폴더에서 끌어다 놓으면 돼요. Word나 Docs에서 쓴 원고가 있으면 함께 올려요.`,`입력창을 누르고 <kbd>${P}</kbd>로 요청 문장을 붙여 넣은 뒤 보내요. 더 물어보고 싶은 게 있으면 문장 뒤에 이어서 적어요. 예: “12챕터 엔딩이 약한지 봐 줘.”`])}
+  <p class="gtip"><b>언제 보내나요?</b> ${U2} 3~5개를 쓸 때마다, 또는 큰 에피소드 하나가 끝날 때마다 보내면 좋아요. 매번 작품 전체가 가니까 앞부분이 바뀌어도 다시 분석돼요.</p>`)}
+
+ ${step(3,'반영하기 · Claude의 분석을 사이트로',`
+  ${li([`Claude가 채팅에 <code>제목_Claude분석_날짜.json</code> 파일을 돌려줘요. 눌러서 내려받아요.`,`사이트로 돌아와 ${B('Claude 분석 반영')}을 누르고 그 파일을 골라요.`,`“Claude 분석을 반영했어요” 알림이 뜨면 끝이에요.`])}
+  <h3>어디서 보나요?</h3><div class="gwhere">
+   <div><b>${us?'Chapters':'Episodes'} → ✦ Claude 분석 탭</b><span>등장인물과 시점, 전후 변화, 엔딩 훅, 독자와 인물이 알게 된 것, 계획한 보상이 실제로 들어갔는지, 계획대로 가는지</span></div>
+   <div><b>Threads → ✦ Claude 분석</b><span>복선이 어디서 심기고 회수되는지, 독자가 궁금해하는 것, 독자가 아는 것·짐작하는 것·모르는 것, 인물 변화</span></div>
+   <div><b>Big picture</b><span>큰 에피소드와 작은 에피소드마다 계획대로 / 조금 벗어남 / 계획과 다름</span></div>
+   <div><b>Flow Check</b><span>✦ 표시가 붙은 항목이 Claude의 점검이에요</span></div>
+   <div><b>Overview · Story map</b><span>인물 등장, 시점, 독자 정보 줄이 분석으로 채워져요</span></div></div>`)}
+
+ <section class="gsafe"><h2>내 글은 안전해요</h2><ul>
+  <li>분석을 반영해도 <b>내가 쓴 제목, 계획, 메모, 본문은 절대 바뀌지 않아요.</b> 분석은 따로 저장돼요.</li>
+  <li>새 분석을 반영하면 이전 분석 3개까지 함께 보관하고, 실수로 반영했다면 왼쪽 아래 Undo로 되돌릴 수 있어요.</li>
+  <li>다른 작품의 분석 파일을 고르면 반영 전에 한 번 더 물어봐요.</li>
+  <li>작품 파일과 분석은 이 브라우저와 연결한 백업 폴더에만 저장돼요. Claude 채팅에 올린 파일은 내 Claude 계정에만 있어요.</li></ul></section>
+
+ <section class="gfaq"><h2>막힐 때</h2>
+  <details><summary>채팅 창이 열리지 않아요</summary><p>브라우저가 팝업을 막았을 수 있어요. 주소창 오른쪽의 팝업 차단 아이콘을 눌러 이 사이트를 허용해 주세요. 파일과 요청 문장은 이미 준비돼 있어요.</p></details>
+  <details><summary>붙여 넣기를 했는데 아무것도 안 나와요</summary><p>그냥 “첨부한 Novel Atelier 파일을 분석해서 분석 파일로 돌려줘”라고 직접 적어도 똑같이 돼요. 파일만 올라가 있으면 충분해요.</p></details>
+  <details><summary>다운로드한 파일을 못 찾겠어요</summary><p>보통 ‘다운로드’ 폴더에 있어요. 브라우저 오른쪽 위의 다운로드 아이콘(↓)을 누르면 바로 보여요.</p></details>
+  <details><summary>“Claude 분석 파일이 아니에요”라고 떠요</summary><p>보낼 때 받은 <code>…분석요청…</code> 파일이 아니라, Claude가 돌려준 <code>…Claude분석…</code> 파일을 골라야 해요.</p></details>
+  <details><summary>분석 탭에 “아직 분석 전”이라고 나와요</summary><p>그 ${U2}를 쓴 뒤 아직 보내지 않았거나, 분석 파일에 그 ${U2}가 빠졌어요. 다시 보내면 돼요.</p></details>
+  <details><summary>다른 컴퓨터에서도 쓰고 싶어요</summary><p>My novels의 <b>전체 백업 파일 저장</b>으로 받은 파일을 다른 컴퓨터에서 <b>백업 파일 불러오기</b>로 열면 돼요.</p></details>
+ </section>
+ <div class="btns gend">${hasBook()?`<button class="btn ai" type="button" data-na="send">Claude에게 보내기</button><button class="btn" type="button" data-na="apply">Claude 분석 반영</button>`:`<button class="btn pri" type="button" id="gNew">＋ 새로운 소설 쓰기</button>`}</div>
+ </div>`;const g=$('#gNew');if(g)g.onclick=()=>openSetup(true)}
+$('#nav [data-v="library"]').insertAdjacentHTML('afterend',`<button data-v="guide" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.6"/><circle cx="12" cy="16.9" r=".6" fill="currentColor"/></svg>How to use<span class="k">사용법</span></button>`);
+$('#v-library').insertAdjacentHTML('afterend',`<section class="view" id="v-guide"><div class="vh"><div><h1>How to use · 사용법</h1><p>쓰기 → Claude에게 보내기 → 분석 반영. 세 단계만 기억하면 돼요.</p></div></div><div class="scroll" id="guideBody"></div></section>`);
+VIEWS.push('guide');VIEW_T.guide='How to use';
+{const a=renderView;renderView=function(){a();if(view==='guide')renderGuide()}}
+/* point to the guide from every Claude bar */
+{const a=aiBar;aiBar=function(c){return a(c).replace('</div><div class="btns">',`<button type="button" class="glink" data-gguide>사용법 보기</button></div><div class="btns">`)}}
+document.addEventListener('click',e=>{if(e.target.closest('[data-gguide]'))go('guide')});
 
 $('#ask').value=draft;
 renderAll();
