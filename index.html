@@ -2661,7 +2661,7 @@ if(!localStorage.getItem(LIBK)){try{const l=JSON.parse(localStorage.getItem(LS)|
 if(LIB.cur&&!LIB.books.some(b=>b.id===LIB.cur))LIB.cur=null;
 {const r=LIB.cur?readLS(LIB.cur):null;if(r){S=normalize(r.S);isSample=false}else{S=normalize(blankStory());isSample=true}}
 const hasBook=()=>!!LIB.cur&&!isSample;
-if(!hasBook())view='library';
+view='library';if(location.hash)history.replaceState(null,'',location.pathname+location.search);
 /* recover from the IndexedDB copy if it is newer or the browser copy is gone */
 (async()=>{const st=await naGet('kv','lib');if(st?.v&&Array.isArray(st.v.books)){let add=0;for(const b of st.v.books)if(!LIB.books.some(x=>x.id===b.id)&&!LIB.trash.some(x=>x.id===b.id)){LIB.books.push(b);add++}if(add){saveLib();toast(`보관된 사본에서 작품 ${add}개를 되찾았어요`);renderLibrary()}}
  for(const b of LIB.books){const a=readLS(b.id),c=await naGet('books',b.id);if(!a&&c){try{localStorage.setItem(BKP+b.id,JSON.stringify({ts:c.ts,S:c.S}))}catch{}}}
@@ -2745,7 +2745,7 @@ askAI=async function(q){q=String(q||'').trim();const ok=syncCopy(claudePrompt(q)
 function copyCtxOnly(){const ok=syncCopy(`${GUIDE}\n\n=== 현재 작품 구조 ===\n${context()}\n=== 끝 ===`);toast(ok?'작품 정보를 복사했어요':'복사하지 못했어요')}
 
 /* ---------- shell: library view, collapsible nav, Claude corner button ---------- */
-VIEWS.push('library');VIEW_T.library='My page';
+VIEWS.push('library');VIEW_T.library='My novels';
 document.documentElement.classList.toggle('navc',!!LIB.navc);
 $('#navC').addEventListener('click',()=>{LIB.navc=!LIB.navc;saveLib();document.documentElement.classList.toggle('navc',LIB.navc);setTimeout(()=>{renderMap()},260)});
 document.querySelectorAll('#nav button').forEach(b=>{if(!b.title)b.title=[...b.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent.trim()).join(' ')});
@@ -2754,8 +2754,8 @@ const railToggle=o=>{const r=$('#rail');const on=o??!r.classList.contains('open'
 $('#naFab').addEventListener('click',()=>railToggle());
 openRail=function(){railToggle(true)};
 $('#curBook').addEventListener('click',()=>go('library'));
-function renderCurBook(){const c=$('#curBook');if(!c)return;c.innerHTML=hasBook()?`<small>Writing</small><b>${esc(S.meta.title||'제목 없는 소설')}</b>`:`<small>My page</small><b>작품을 골라 주세요</b>`;document.documentElement.classList.toggle('nobook',!hasBook())}
-{const a=renderView;renderView=function(){if(!hasBook()&&view!=='library')view='library';a();if(view==='library')renderLibrary();renderCurBook()}}
+function renderCurBook(){const c=$('#curBook');if(!c)return;c.innerHTML=hasBook()?`<small>Writing</small><b>${esc(S.meta.title||'제목 없는 소설')}</b>`:`<small>My novels</small><b>작품을 골라 주세요</b>`;document.documentElement.classList.toggle('nobook',!hasBook())}
+{const a=renderView;renderView=function(){document.title='Novel Atelier';if(!hasBook()&&view!=='library')view='library';a();if(view==='library')renderLibrary();renderCurBook()}}
 {const a=renderAll;renderAll=function(){a();renderCurBook();renderOvInfo();if(view==='library')renderLibrary()}}
 /* rail becomes a "talk with Claude" sheet */
 $('#rail .rhd div span').textContent='작품 정보를 담아 내 Claude 채팅으로 보내요';
@@ -2874,7 +2874,7 @@ renderStats=function(){const E=S.eps,n=E.length,m=S.meta,us=mk()==='us',tg=+m.ta
  <div class="tile t2"><span>Drafted · 초고 이상</span><b>${drafted}<small> / ${n||'—'}</small></b><span class="tube" style="--p:${p(drafted,n)}%"><i></i></span></div>
  <div class="tile t3"><span>${us?'Words':'글자 수'}</span><b>${w?w.toLocaleString():'—'}</b><small class="sub">${goal?`목표 ${goal.toLocaleString()}${us?'':'자'} · ${p(w,goal)}%`:'목표 미정'}</small></div>
  <div class="tile t4"><span>Open threads · 열린 떡밥</span><b>${openF+openQ}</b><small class="sub">복선 ${openF} · 질문 ${openQ}</small></div>`;
- document.title=hasBook()&&m.title?m.title+' · Novel Atelier':'Novel Atelier'};
+ document.title='Novel Atelier'};
 
 /* ---------- Story map ---------- */
 $('#v-overview .c-map .legend').innerHTML='<span><i style="background:var(--violet)"></i>Tension</span><span><i class="ln"></i>Planned curve</span><span><i style="background:#e58fb4"></i>Crisis·Climax</span><span><i style="background:#5fc4b8"></i>Rest</span><span><i class="dm"></i>Beat</span><span id="mapHint">세로 칸을 누르면 그 장으로 가요</span>';
