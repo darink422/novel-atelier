@@ -3634,6 +3634,7 @@ VIEWS.push('guide');VIEW_T.guide='How to use';
 {const a=aiBar;aiBar=function(c){return a(c).replace('</div><div class="btns">',`<button type="button" class="glink" data-gguide>사용법 보기</button></div><div class="btns">`)}}
 document.addEventListener('click',e=>{if(e.target.closest('[data-gguide]'))go('guide')});
 
+const NA_BUILD='1797702150';
 /* ===================== v11 · friendly length, merged analysis, timeline, home ===================== */
 /* ---------- length: pick roughly, we calculate ---------- */
 function lenCalcUS(st){const w=+st.words||0,t=+st.target||1,chw=Math.round(w/t/50)*50,bk=+st.books||1,P=paperOf(w,true);
@@ -3805,8 +3806,11 @@ const NOBOOK_VIEWS=['home','library','guide'];
 {const a=go;go=function(v){if(!NOBOOK_VIEWS.includes(v)&&hasBook())naPicked=true;a(v);renderCurBook()}}
 {const a=openBook;openBook=function(id){naPicked=true;return a(id)}}
 {const a=createBook;createBook=function(m){naPicked=true;return a(m)}}
-renderHome=function(){const box=$('#homeBody');if(!box)return;box.innerHTML=`<div class="hq"><div class="hqc"><span class="hqo">${HOUSE}</span><h1>Novel Atelier</h1><p>장편소설 작업실</p></div></div>`};
+renderHome=function(){const box=$('#homeBody');if(!box)return;box.innerHTML=`<div class="hq" aria-hidden="true"></div>`};
 {const a=renderView;renderView=function(){a();document.documentElement.classList.toggle('vhome',view==='home')}}
+
+/* always run the newest version: compare build id with the live file and reload once if it changed */
+(async()=>{try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/NA_BUILD='([^']+)'/);if(m&&m[1]!==NA_BUILD&&sessionStorage.getItem('na-reloaded')!==m[1]){sessionStorage.setItem('na-reloaded',m[1]);location.reload()}}catch{}})();
 
 $('#ask').value=draft;
 renderAll();
