@@ -3652,7 +3652,7 @@ VIEWS.push('guide');VIEW_T.guide='How to use';
 {const a=aiBar;aiBar=function(c){return a(c).replace('</div><div class="btns">',`<button type="button" class="glink" data-gguide>사용법 보기</button></div><div class="btns">`)}}
 document.addEventListener('click',e=>{if(e.target.closest('[data-gguide]'))go('guide')});
 
-const NA_BUILD='1797707589';
+const NA_BUILD='1797707716';
 /* ===================== v11 · friendly length, merged analysis, timeline, home ===================== */
 /* ---------- length: pick roughly, we calculate ---------- */
 function lenCalcUS(st){const w=+st.words||0,t=+st.target||1,chw=Math.round(w/t/50)*50,bk=+st.books||1,P=paperOf(w,true);
@@ -3955,6 +3955,8 @@ function syFdBar(){const on=!!(FOLDER&&folderNeeds)&&view!=='home'&&uiMode!=='ph
 {const a=renderLibrary;renderLibrary=function(){a();syFdBar()}}
 setTimeout(async()=>{if(FOLDER&&!(await folderOk(false)))folderNeeds=true;syFdBar()},2500);
 addEventListener('focus',()=>setTimeout(async()=>{if(FOLDER&&!(await folderOk(false))){folderNeeds=true;syFdBar()}},600));
+/* layout follows the device itself: a PC always opens in the PC layout, a phone in the phone layout (never synced, never remembered from another visit) */
+{const m=syKind()==='휴대폰'?'phone':'pc';if(uiMode!==m){uiMode=m;try{localStorage.setItem(MODE_K,m)}catch{}applyMode();try{renderAll()}catch{}}}
 
 $('#ask').value=draft;
 renderAll();
