@@ -1512,13 +1512,14 @@ html.mscol #serStats{display:none!important}
 .hqc p{margin:0;font-size:14px;letter-spacing:.24em;color:#7d6fc4}
 @media (prefers-color-scheme:dark){.hq{background:linear-gradient(150deg,#16141f,#211c36 55%,#2c2350)}.hqc h1{color:#e9e4ff}.hqc p{color:#b4a8f0}}
 html.vhome #naFab{display:none!important}
+.brand{padding-right:40px!important}.brand>div b{font-size:20px!important;white-space:nowrap}
 </style>
 </head>
 <body>
 <div id="stage">
 <div class="window">
  <aside class="side">
-  <div class="brand"><span class="orb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.6 12 3.8l8.5 6.8"/><path d="M5.8 9v10.2c0 .5.4.8.8.8H10v-5.2h4V20h3.4c.4 0 .8-.3.8-.8V9"/></svg></span><div><b>Novel Atelier</b><span>장편소설 작업실</span></div><button id="navC" type="button" aria-label="메뉴 접기·펴기" title="메뉴 접기·펴기"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></div>
+  <div class="brand"><span class="orb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.6 12 3.8l8.5 6.8"/><path d="M5.8 9v10.2c0 .5.4.8.8.8H10v-5.2h4V20h3.4c.4 0 .8-.3.8-.8V9"/></svg></span><div><b>Novel Atelier</b></div><button id="navC" type="button" aria-label="메뉴 접기·펴기" title="메뉴 접기·펴기"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></div>
   <button class="spill" id="searchB" type="button" title="전체 검색 · Ctrl K"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>Search<kbd>Ctrl K</kbd></button>
   <button id="curBook" type="button" title="My page로 가기"></button>
   <nav class="nav" id="nav">
@@ -3633,7 +3634,7 @@ VIEWS.push('guide');VIEW_T.guide='How to use';
 {const a=aiBar;aiBar=function(c){return a(c).replace('</div><div class="btns">',`<button type="button" class="glink" data-gguide>사용법 보기</button></div><div class="btns">`)}}
 document.addEventListener('click',e=>{if(e.target.closest('[data-gguide]'))go('guide')});
 
-const NA_BUILD='1797702737';
+const NA_BUILD='1797704018';
 /* ===================== v11 · friendly length, merged analysis, timeline, home ===================== */
 /* ---------- length: pick roughly, we calculate ---------- */
 function lenCalcUS(st){const w=+st.words||0,t=+st.target||1,chw=Math.round(w/t/50)*50,bk=+st.books||1,P=paperOf(w,true);
