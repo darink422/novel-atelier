@@ -1513,6 +1513,7 @@ html.mscol #serStats{display:none!important}
 @media (prefers-color-scheme:dark){.hq{background:linear-gradient(150deg,#16141f,#211c36 55%,#2c2350)}.hqc h1{color:#e9e4ff}.hqc p{color:#b4a8f0}}
 html.vhome #naFab{display:none!important}
 .brand{padding-right:40px!important}.brand>div b{font-size:20px!important;white-space:nowrap}
+.x:disabled{opacity:.25;cursor:default;background:none!important}
 </style>
 </head>
 <body>
@@ -3634,7 +3635,7 @@ VIEWS.push('guide');VIEW_T.guide='How to use';
 {const a=aiBar;aiBar=function(c){return a(c).replace('</div><div class="btns">',`<button type="button" class="glink" data-gguide>사용법 보기</button></div><div class="btns">`)}}
 document.addEventListener('click',e=>{if(e.target.closest('[data-gguide]'))go('guide')});
 
-const NA_BUILD='1797704018';
+const NA_BUILD='1797704214';
 /* ===================== v11 · friendly length, merged analysis, timeline, home ===================== */
 /* ---------- length: pick roughly, we calculate ---------- */
 function lenCalcUS(st){const w=+st.words||0,t=+st.target||1,chw=Math.round(w/t/50)*50,bk=+st.books||1,P=paperOf(w,true);
@@ -3729,7 +3730,7 @@ let tlSel=-1,tlPend=false;
 function renderTimeline(){const box=$('#tlBody');if(!box)return;const V=S.events,U2=unitN();
  const strip=V.length?`<div class="tlmap"><div class="tlrail"></div>${V.map((v,i)=>`<button type="button" class="tld${i===tlSel?' on':''}" data-tli="${i}"><i></i><b>${esc((v.when||'').slice(0,14))||'언제?'}</b><span>${esc((v.title||'').slice(0,22))||'(제목 없음)'}</span></button>`).join('')}</div>`:'';
  const eo=cur=>opt('','관련 '+U2+' 없음',cur||'')+S.eps.map((e,i)=>opt(e.id,`${i+1}${U2} ${e.title||''}`.slice(0,28),cur||'')).join('');
- box.innerHTML=`${strip}<div class="tllist">${V.map((v,i)=>`<div class="tlc${i===tlSel?' on':''}" data-tl="${i}" id="tl_${esc(v.id)}"><div class="tlh"><span class="tln">${i+1}</span><input class="tlw" data-tf="when" value="${esc(v.when||'')}" placeholder="언제 · 예: 8년 전 가을"><input class="tlt" data-tf="title" value="${esc(v.title||'')}" placeholder="무슨 일이 있었나요"><button class="x" type="button" data-tlmv="-1" ${i?'':'disabled'} aria-label="위로">↑</button><button class="x" type="button" data-tlmv="1" ${i<V.length-1?'':'disabled'} aria-label="아래로">↓</button><button class="x" type="button" data-tldel aria-label="삭제">×</button></div>
+ box.innerHTML=`${strip}<div class="tllist">${V.map((v,i)=>`<div class="tlc${i===tlSel?' on':''}" data-tl="${i}" id="tl_${esc(v.id)}"><div class="tlh"><span class="tln">${i+1}</span><input class="tlw" data-tf="when" value="${esc(v.when||'')}" placeholder="언제 · 예: 8년 전 가을"><input class="tlt" data-tf="title" value="${esc(v.title||'')}" placeholder="무슨 일이 있었나요"><button class="x" type="button" data-tlto="top" ${i?'':'disabled'} aria-label="맨 위로" title="맨 위로">⤒</button><button class="x" type="button" data-tlmv="-1" ${i?'':'disabled'} aria-label="한 칸 위로" title="한 칸 위로">↑</button><button class="x" type="button" data-tlmv="1" ${i<V.length-1?'':'disabled'} aria-label="한 칸 아래로" title="한 칸 아래로">↓</button><button class="x" type="button" data-tlto="end" ${i<V.length-1?'':'disabled'} aria-label="맨 아래로" title="맨 아래로">⤓</button><button class="x" type="button" data-tldel aria-label="삭제">×</button></div>
   <textarea data-tf="desc" rows="2" placeholder="내용과 숨은 진실 · 독자는 언제 알게 되나요">${esc(v.desc||'')}</textarea>
   <div class="tlm"><div class="chips">${S.chars.map(c=>`<button type="button" data-tch="${c.id}" aria-pressed="${(v.chars||[]).includes(c.id)}"><span class="dotg" style="background:${esc(c.color)}"></span>${esc(c.name)}</button>`).join('')}</div><select data-tf="ch" aria-label="관련 ${U2}">${eo(v.ch)}</select></div>
   <button type="button" class="tladd" data-tladd="${i+1}">＋ 이 다음에 사건 넣기</button></div>`).join('')||`<div class="card aiempty big"><b>작중 연표를 시간 순서대로 쌓아요</b><p>이야기 전의 과거, 숨겨진 사건, 본편의 큰 사건을 일어난 순서대로 적어 두면 비밀이 언제 드러나야 하는지, 나이와 날짜가 맞는지 헷갈리지 않아요.</p></div>`}</div>`}
@@ -3745,6 +3746,7 @@ $('#tlAdd').addEventListener('click',()=>{mark(true);S.events.push({id:nid('v'),
   const card=e.target.closest('[data-tl]');if(!card)return;const i=+card.dataset.tl,v=S.events[i];if(!v)return;
   const ch=e.target.closest('[data-tch]');if(ch){mark(true);const id=ch.dataset.tch;v.chars=(v.chars||[]).includes(id)?v.chars.filter(x=>x!==id):[...(v.chars||[]),id];commit({noLists:true});ch.setAttribute('aria-pressed',v.chars.includes(id));return}
   const mv=e.target.closest('[data-tlmv]');if(mv){const j=i+ +mv.dataset.tlmv;if(j<0||j>=S.events.length)return;mark(true);[S.events[i],S.events[j]]=[S.events[j],S.events[i]];tlSel=j;commit({noLists:true});renderTimeline();return}
+  const to=e.target.closest('[data-tlto]');if(to){const [x]=S.events.splice(i,1);mark(true);if(to.dataset.tlto==='top'){S.events.unshift(x);tlSel=0}else{S.events.push(x);tlSel=S.events.length-1}commit({noLists:true});renderTimeline();requestAnimationFrame(()=>document.querySelectorAll('.tlc')[tlSel]?.scrollIntoView({block:'center',behavior:'smooth'}));return}
   if(e.target.closest('[data-tldel]')){mark(true);S.events.splice(i,1);tlSel=-1;commit({noLists:true});renderTimeline();toast('삭제했어요 · Undo로 되돌릴 수 있어요');return}
   const ad=e.target.closest('[data-tladd]');if(ad){mark(true);const k=+ad.dataset.tladd;S.events.splice(k,0,{id:nid('v'),when:'',title:'',desc:'',chars:[]});tlSel=k;commit({noLists:true});renderTimeline();requestAnimationFrame(()=>document.querySelectorAll('.tlc')[k]?.querySelector('.tlw')?.focus());return}
   if(!e.target.closest('input,textarea,select,button')){tlSel=i;document.querySelectorAll('.tld').forEach((x,k)=>x.classList.toggle('on',k===i));document.querySelectorAll('.tlc').forEach((x,k)=>x.classList.toggle('on',k===i))}})}
