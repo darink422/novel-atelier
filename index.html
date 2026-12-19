@@ -978,7 +978,7 @@ html.navc .brand{flex-direction:column}
 .side{gap:14px!important}
 
 /* no book yet: only My page */
-html.nobook #curBook,html.nobook #nav button:not([data-v="library"]):not([data-v="guide"]),html.nobook #nav .navh:not(:first-child),html.nobook #naFab{display:none!important}
+html.nobook #curBook,html.nobook #nav button:not([data-v="library"]):not([data-v="guide"]):not([data-v="home"]),html.nobook #nav .navh:not(:first-child),html.nobook #naFab{display:none!important}
 
 /* Claude corner button + sheet */
 #fab{display:none!important}
@@ -1333,6 +1333,171 @@ html.phone .view{padding:16px 14px 0!important}
 .gfaq p{margin:8px 0 0;font-size:13.5px;line-height:1.7;color:var(--mut)}
 .gend{justify-content:flex-start}
 @media (max-width:760px){.gflow{flex-direction:column}.gflow>i{display:none}.gstep{grid-template-columns:minmax(0,1fr)}.gnum{width:32px;height:32px}}
+
+/* ================= v11 ================= */
+/* caret only where you can type */
+body{caret-color:transparent}
+input:not([readonly]):not([type=range]):not([type=checkbox]),textarea:not([readonly]),select,[contenteditable="true"]{caret-color:var(--violet,#8b77f0)}
+input[readonly],textarea[readonly]{cursor:default}
+
+/* table check column */
+.ecols{grid-template-columns:20px 38px minmax(0,1.15fr) 108px minmax(0,1.35fr) minmax(0,1.35fr) 64px 84px 44px!important}
+html.phone .ecols{grid-template-columns:34px minmax(0,1fr) 72px 40px!important}
+button.wd{width:auto!important;height:22px!important;border-radius:99px!important;border:0;padding:0 8px;font:inherit;font-size:11px;font-weight:650;box-shadow:none!important;background:transparent;cursor:pointer;justify-self:center}
+button.wd:disabled{cursor:default}
+button.wd.warn{background:light-dark(#fff4e2,#2e2719)!important;color:light-dark(#a8701c,#f3c27a)}
+button.wd.bad{background:light-dark(#fdf0f4,#2e1f26)!important;color:light-dark(#b2557a,#f0a3c0)}
+button.wd.chk{background:light-dark(#e9f7f3,#1e2e2b)!important;color:light-dark(#2f7d6b,#8fd6c3)}
+
+/* setup: length calculator */
+.calc{margin-top:14px;padding:14px 16px;border-radius:14px;background:light-dark(#f6f3ff,#221f2e);border:1px solid var(--line)}
+.calc .sec{margin:0 0 8px}
+.cgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.cgrid>div{display:grid;gap:2px;padding:10px 12px;border-radius:10px;background:var(--surface)}
+.cgrid b{font-size:19px;font-family:'Newsreader','Hahmlet',serif;font-weight:600;color:var(--accent-ink)}
+.cgrid b small{font-size:12px;margin-left:2px;color:var(--mut)}
+.cgrid span{font-size:12px;color:var(--mut);line-height:1.45}
+.cnote{margin:10px 0 0;font-size:12.5px;line-height:1.6;color:var(--mut)}
+.coach details.adv{margin-top:12px;font-size:13px}
+.coach details.adv summary{cursor:pointer;color:var(--mut)}
+.coach details.adv .g3{margin-top:10px}
+
+/* setup: structure cards */
+.coach .structs{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.coach .structs>button{display:grid!important;gap:6px;align-content:start;text-align:left;padding:16px 18px!important;border-radius:16px!important;border:1px solid var(--line)!important;background:var(--surface)!important;box-shadow:none!important;position:relative;transition:border-color .15s,background .15s}
+.coach .structs>button:hover{border-color:light-dark(#cfc4f6,#3d3752)!important}
+.coach .structs>button[aria-pressed="true"]{border-color:var(--violet)!important;background:light-dark(#f6f3ff,#221f2e)!important;box-shadow:0 0 0 3px light-dark(rgba(139,119,240,.16),rgba(139,119,240,.25))!important}
+.coach .structs>button b{font-size:15px}
+.coach .structs>button b small{font-weight:500;color:var(--mut);margin-left:4px;font-size:12px}
+.coach .structs>button>span{font-size:12.5px;line-height:1.55;color:var(--mut)}
+.coach .structs>button>em{font-style:normal;font-size:12px;color:var(--accent-ink)}
+.coach .structs .rec{position:absolute;top:14px;right:14px}
+.spark{width:100%;height:46px;display:block;margin-top:4px}
+.spark line{stroke:var(--line);stroke-width:1}
+.spark path{fill:none;stroke:var(--violet);stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.spark circle{fill:var(--surface);stroke:var(--violet);stroke-width:1.6;vector-effect:non-scaling-stroke}
+.sbeats{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;color:var(--mut)}
+.sbeats em{font-style:normal;color:var(--accent-ink);margin-right:3px;font-variant-numeric:tabular-nums}
+
+/* setup: analysis tabs */
+.sutabs{margin:14px 0 12px}
+.suan{display:grid;gap:12px}
+.suan .kgrp{display:grid;gap:8px}
+.suan .kit{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;padding:12px 14px;border-radius:12px;background:light-dark(#faf9fe,#1c1a26)!important;border:1px solid var(--line);box-shadow:none!important}
+.suan .kit p{margin:3px 0 4px;font-size:13px;line-height:1.55;color:var(--mut)}
+.suan .kit .kn{display:block;font-size:12px;color:var(--accent-ink);margin-top:2px}
+.suan .kdot{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);margin-top:2px}
+.suan .wkwrap{max-height:none}
+.suan .relc{width:100%;height:190px}
+.coach .cbody{max-height:min(64vh,720px);overflow:auto}
+
+/* analysis: setup summary */
+.setsum{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 18px;border-radius:14px;background:var(--surface);border:1px solid var(--line);margin:0 0 16px}
+.setsum .sec{margin:0 0 6px}
+.ssf{display:flex;flex-wrap:wrap;gap:6px}
+.ssf span{font-size:12.5px;padding:4px 10px;border-radius:99px;background:light-dark(#f3f0fc,#2a2738)}
+
+/* story map key */
+.mpkey{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 18px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.mpkey>div{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;font-size:12px;line-height:1.55}
+.mpkey b{color:var(--accent-ink);font-weight:650}
+.mpkey span{color:var(--mut)}
+
+/* drawer hint */
+.askhint{margin:8px 0 0;font-size:12px;line-height:1.55;color:var(--mut)}
+.askhint kbd{font:inherit;font-size:11.5px;padding:0 5px;border-radius:5px;border:1px solid var(--line)}
+
+/* characters */
+.ccats{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.ccats button{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:5px 11px;font:inherit;font-size:12.5px;cursor:pointer;color:inherit}
+.ccats button em{font-style:normal;color:var(--mut);margin-left:2px}
+.ccats button[aria-pressed="true"]{background:var(--violet);border-color:var(--violet);color:#fff}
+.ccats button[aria-pressed="true"] em{color:rgba(255,255,255,.8)}
+.ccats .ccadd{border-style:dashed;color:var(--accent-ink)}
+.ccform{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:0 0 12px;padding:12px;border-radius:12px;background:light-dark(#f6f3ff,#221f2e)}
+.ccform input{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;background:var(--surface);color:inherit}
+.ccform .note{grid-column:1/-1;margin:0;font-size:12px}
+.cclist{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.cclist span{font-size:12.5px;padding:3px 4px 3px 10px;border-radius:99px;background:var(--surface);border:1px solid var(--line);display:inline-flex;align-items:center;gap:2px}
+.cclist button{border:0;background:none;cursor:pointer;color:var(--mut);font-size:14px;padding:0 4px}
+.cgh{margin:12px 2px 6px;font-size:12px;font-weight:650;color:var(--mut);letter-spacing:.02em}
+.cgh:first-of-type{margin-top:4px}
+
+/* timeline */
+#v-timeline .scroll{padding:2px 4px 48px}
+.tlmap{position:relative;display:flex;gap:0;overflow-x:auto;padding:18px 10px 16px;margin:0 0 18px;border-radius:16px;background:var(--surface);border:1px solid var(--line);scrollbar-width:thin}
+.tlrail{position:absolute;left:24px;right:24px;top:36px;height:2px;background:light-dark(#e4ddfa,#2e2b3b)}
+.tld{position:relative;flex:1 0 120px;max-width:180px;display:grid;justify-items:center;gap:4px;border:0;background:none;padding:10px 6px 4px;cursor:pointer;font:inherit;color:inherit;text-align:center}
+.tld i{width:14px;height:14px;border-radius:50%;background:var(--surface);border:2.5px solid var(--violet);position:relative;z-index:1;margin-top:1px}
+.tld b{font-size:12px;color:var(--accent-ink);font-weight:650;margin-top:6px}
+.tld span{font-size:12.5px;line-height:1.4;color:var(--ink2,inherit)}
+.tld:hover i,.tld.on i{background:var(--violet)}
+.tllist{display:grid;gap:12px;max-width:980px}
+.tlc{position:relative;display:grid;gap:8px;padding:14px 16px;border-radius:16px;background:var(--surface);border:1px solid var(--line);transition:border-color .15s}
+.tlc.on{border-color:var(--violet)}
+.tlh{display:flex;align-items:center;gap:8px}
+.tln{flex:none;width:26px;height:26px;border-radius:8px;background:light-dark(#efeafe,#2a2638);color:var(--accent-ink);display:grid;place-items:center;font-size:12.5px;font-weight:700}
+.tlc input,.tlc textarea{border:1px solid transparent;background:transparent;border-radius:8px;padding:6px 8px;font:inherit;color:inherit;min-width:0}
+.tlc input:hover,.tlc textarea:hover{border-color:var(--line)}
+.tlc input:focus,.tlc textarea:focus,.tlc select:focus{outline:none;border-color:var(--violet);background:var(--surface)}
+.tlw{width:170px;flex:none;font-size:13px!important;color:var(--accent-ink)!important;font-weight:600}
+.tlt{flex:1;font-size:15px!important;font-weight:650}
+.tlc textarea{width:100%;font-size:13.5px;line-height:1.6;resize:vertical;color:var(--mut)}
+.tlm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}
+.tlm select{border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:inherit;font-size:12.5px;background:var(--surface);color:inherit;max-width:260px}
+.tladd{justify-self:start;border:0;background:none;padding:2px 0;font:inherit;font-size:12px;color:var(--mut);cursor:pointer}
+.tladd:hover{color:var(--accent-ink)}
+
+/* manuscript fold */
+#v-serial .vh{align-items:flex-start}
+html.mscol #serStats{display:none!important}
+
+/* home */
+.brand{cursor:pointer}
+#v-home .scroll{padding:6px 4px 48px}
+.hwrap{max-width:1040px;display:grid;gap:18px}
+.hhero{display:flex;align-items:center;gap:18px;padding:30px 32px;border-radius:22px;background:linear-gradient(135deg,#8b77f0,#a996f6);color:#fff}
+.horb{width:56px;height:56px;border-radius:16px;background:rgba(255,255,255,.18);display:grid;place-items:center;flex:none}
+.horb svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hhero h1{margin:0;font-family:'Newsreader','Hahmlet',serif;font-size:32px;font-weight:600;letter-spacing:-.01em;color:#fff}
+.hhero p{margin:4px 0 0;font-size:14px;opacity:.9}
+.hcur{display:grid;gap:14px;padding:22px 24px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.hcur .sec{margin:0 0 4px}
+.hcur h2{margin:0;font-family:'Newsreader','Hahmlet',serif;font-size:26px;font-weight:600}
+.hct>span{font-size:13px;color:var(--mut)}
+.hstat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.hstat>div{display:grid;gap:2px;padding:10px 12px;border-radius:12px;background:light-dark(#faf9fe,#1c1a26)}
+.hstat b{font-size:20px;font-family:'Newsreader','Hahmlet',serif;font-weight:600}
+.hstat b small{font-size:12px;color:var(--mut);margin-left:2px}
+.hstat span{font-size:12px;color:var(--mut)}
+.hcur .btns{margin:0}
+.hcur.empty p{margin:0;color:var(--mut);font-size:14px}
+.hgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.htile{display:grid;gap:4px;align-content:start;text-align:left;padding:16px 18px;border-radius:16px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font:inherit;color:inherit;transition:border-color .15s}
+.htile:hover{border-color:var(--violet)}
+.hic{width:30px;height:30px;border-radius:9px;background:light-dark(#efeafe,#2a2638);color:var(--accent-ink);display:grid;place-items:center;font-size:15px;font-weight:700;margin-bottom:4px}
+.htile b{font-size:14.5px}
+.htile span:last-child{font-size:12.5px;color:var(--mut);line-height:1.5}
+.hrec{display:grid;gap:8px}
+.hrec .sec{margin:0}
+.hbk{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font:inherit;color:inherit;text-align:left}
+.hbk:hover{border-color:var(--violet)}
+.hbk span{font-size:12.5px;color:var(--mut)}
+.navhome{display:none!important}
+
+@media (max-width:1100px){.cgrid,.hstat,.hgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.coach .structs{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.tlh{flex-wrap:wrap}.tlw{width:100%}}
+/* big picture top */
+.bigtop{display:grid;gap:10px}
+.bth{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bth h2{margin:0!important}
+.bigtop .sec{margin:6px 0 0}
+.bigtop .sec em{font-style:normal;color:var(--mut);font-weight:500;margin-left:6px;text-transform:none;letter-spacing:0}
+.bstrip{display:grid;grid-template-columns:repeat(auto-fill,minmax(24px,1fr));gap:3px}
+.bcell{height:24px;border:0;border-radius:6px;padding:0;font:inherit;font-size:10.5px;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);cursor:default}
+.bcell.done{background:var(--c);color:#fff;cursor:pointer}
+.bcell.done:hover{filter:brightness(1.08);outline:2px solid color-mix(in srgb,var(--c) 40%,transparent)}
+.ccs.big{display:flex;flex-wrap:wrap;gap:4px}
 </style>
 </head>
 <body>
@@ -1399,7 +1564,7 @@ html.phone .view{padding:16px 14px 0!important}
    <div class="etools"><input type="text" id="epQ" placeholder="Search 제목 · 줄거리 · 훅 · 메모" aria-label="에피소드 검색"><input type="number" id="epJump" min="1" placeholder="Go to #" aria-label="화 번호로 이동">
     <select id="epF" aria-label="필터"><option value="">All episodes</option><option value="nohook">엔딩 훅 비어 있음</option><option value="nochange">변화 비어 있음</option><option value="noreward">독자 보상 없음</option><option value="warn">경고 있는 화</option><option value="open">회수 안 된 떡밥을 심은 화</option><option value="early">구상·플롯 단계</option></select>
     <select id="epC" aria-label="인물 필터"></select><span class="cnt" id="epCnt"></span></div>
-   <div class="etable glass"><div class="ehead ecols"><span></span><span>#</span><span>Title</span><span>Role</span><span>Change · 달라진 것</span><span>Ending hook</span><span>Tension</span><span>Status</span><span></span></div><div class="ebody" id="epTable"></div></div>
+   <div class="etable glass"><div class="ehead ecols"><span></span><span>#</span><span>Title · 제목</span><span>Role · 역할</span><span>Change · 달라진 것</span><span>Ending hook · 엔딩 훅</span><span>Tension · 긴장도</span><span>Status · 상태</span><span>점검</span></div><div class="ebody" id="epTable"></div></div>
    <aside class="drawer glass" id="drawer" hidden><button class="btn ic dx" id="drawerX" type="button" aria-label="패널 닫기">×</button><div class="ed" id="epEd"></div></aside>
   </section>
 
@@ -1745,7 +1910,7 @@ function epRow(e,i,wm){const roles=TYPES.includes(e.type)?TYPES:[e.type,...TYPES
  <input class="cell" data-ef="change" data-id="${e.id}" value="${esc(e.change||'')}" placeholder="—" aria-label="${i+1}화 변화"><input class="cell" data-ef="hook" data-id="${e.id}" value="${esc(e.hook||'')}" placeholder="—" aria-label="${i+1}화 엔딩 훅">
  <span class="etb"><span class="tbar${e.tension>=7?' h':''}"><i style="width:${e.tension*10}%"></i></span>${e.tension}</span>
  <select class="cell st st-${e.status||'idea'}" data-ef="status" data-id="${e.id}" aria-label="${i+1}화 상태">${ST.map(([k,l])=>opt(k,l,e.status||'idea')).join('')}</select>
- <span class="wd ${w||''}" title="${w?'흐름 진단에 걸린 화':''}"></span></div>`}
+ <button type="button" class="wd ${w||''}" data-wdgo="1" title="${w?'Flow Check에 이 '+U()+'에 대한 점검 항목이 있어요. 눌러서 보기':''}" ${w?'':'tabindex="-1" disabled'}>${w?(w==='bad'?'점검':'확인'):''}</button></div>`}
 function epMatch(e,i){const q=epQ.trim().toLowerCase();if(q&&![e.title,e.summary,e.memo,e.hook,e.change,String(i+1)].some(v=>String(v||'').toLowerCase().includes(q)))return false;
  if(epC&&!e.chars.includes(epC))return false;
  switch(epF){case'nohook':return i<S.eps.length-1&&!String(e.hook||'').trim();case'nochange':return!String(e.change||'').trim();case'noreward':return!(e.rewards||[]).length;case'warn':return warnMap().has(i);
@@ -2885,7 +3050,8 @@ async function writeTo(dir,name,text){const fh=await dir.getFileHandle(name,{cre
 async function folderWrite(all){if(!FOLDER)return;if(!(await folderOk(false))){folderNeeds=true;renderLibrary();return}folderLast=Date.now();
  try{const d=today(),books=all?LIB.books.map(b=>b.id):[LIB.cur].filter(Boolean);const daily=await FOLDER.getDirectoryHandle('날짜별',{create:true});
   for(const id of books){const r=id===LIB.cur&&hasBook()?{S}:await readBook(id);if(!r)continue;const nm=fsafe(r.S.meta.title)+'_'+id.slice(2,6);const txt=JSON.stringify({app:'Novel Atelier',kind:'book',saved:new Date().toISOString(),story:r.S},null,1);
-   await writeTo(FOLDER,nm+'.json',txt);await writeTo(daily,nm+'_'+d+'.json',txt)}
+   await writeTo(FOLDER,nm+'.json',txt);await writeTo(daily,nm+'_'+d+'.json',txt);
+   await writeTo(FOLDER,fsafe(r.S.meta.title)+'_latest.json',JSON.stringify({kind:'novel-atelier-book',version:1,exportedAt:new Date().toISOString(),bookId:id,title:r.S.meta.title||'',unit:r.S.meta.market==='us'?'chapter':'episode',S:r.S},null,1))}
   LIB.lastFolder=Date.now();saveLib()}catch(e){folderNeeds=true}}
 
 /* ---------- lock: only you on this device ---------- */
@@ -2928,7 +3094,7 @@ $('#naFab').addEventListener('click',()=>railToggle());
 openRail=function(){railToggle(true)};
 $('#curBook').addEventListener('click',()=>go('library'));
 function renderCurBook(){const c=$('#curBook');if(!c)return;c.innerHTML=hasBook()?`<small>Writing</small><b>${esc(S.meta.title||'제목 없는 소설')}</b>`:`<small>My novels</small><b>작품을 골라 주세요</b>`;document.documentElement.classList.toggle('nobook',!hasBook())}
-{const a=renderView;renderView=function(){document.title='Novel Atelier';if(!hasBook()&&view!=='library'&&view!=='guide')view='library';a();if(view==='library')renderLibrary();renderCurBook()}}
+{const a=renderView;renderView=function(){document.title='Novel Atelier';if(!hasBook()&&!['library','guide','home'].includes(view))view='library';a();if(view==='library')renderLibrary();renderCurBook()}}
 {const a=renderAll;renderAll=function(){a();renderCurBook();renderOvInfo();if(view==='library')renderLibrary()}}
 /* rail becomes a "talk with Claude" sheet */
 $('#rail .rhd div span').textContent='작품 정보를 담아 내 Claude 채팅으로 보내요';
@@ -2988,7 +3154,7 @@ const beatAt=(i,s=S)=>{const B=beatsOf(s),tg=+s.meta.target||0;if(!B.length||!tg
 const beatCh=b=>Math.max(1,Math.round(b[1]*(+S.meta.target||0)));
 const expectT=i=>{const B=beatsOf(),tg=+S.meta.target||0;if(!B.length||!tg)return null;const p=i/(tg-1||1);for(let k=0;k<B.length-1;k++){const a=B[k],b=B[k+1];if(p>=a[1]&&p<=b[1]){const r=(p-a[1])/((b[1]-a[1])||1);return a[2]+(b[2]-a[2])*r}}return B.at(-1)[2]};
 
-openSetup=function(isNew){const m=isNew?{}:S.meta;const st={title:m.title||'',logline:m.logline||'',market:m.market||'',preset:m.preset||'',len:m.lenKey||'',words:+m.bookWords||0,chw:+m.chWords||0,target:+m.target||0,wt:+m.wordTarget||5000,plan:m.serialPlan||'',pov:m.povStyle||'',ending:m.ending||'',structure:m.structure||'',tropes:m.tropes||'',spice:m.spice??''};
+openSetup=function(isNew){const m=isNew?{}:S.meta;const st={title:m.title||'',logline:m.logline||'',market:m.market||'',preset:m.preset||'',len:m.lenKey||'',words:+m.bookWords||0,chw:+m.chWords||0,target:+m.target||0,wt:+m.wordTarget||5000,plan:m.serialPlan||'',pov:m.povStyle||'',ending:m.ending||'',structure:m.structure||'',tropes:m.tropes||'',spice:m.spice??'',books:+m.seriesBooks||1,parts:+m.parts||1};
  let step=0;const STEPS=['제목','시장·장르','장르 핵심','분량','전개 방식'];
  const fillLen=()=>{const L=lensFor(st.market,st.preset);let o=L.find(x=>x[0]===st.len);if(!o){o=L.find(x=>x[6])||L[0];st.len=o[0]}if(st.market==='us'){st.words=o[4];st.chw=o[5];st.target=Math.round(o[4]/o[5])}else{st.target=o[4]}};
  const b=modal('<div id="su"></div>',{wide:true});b.classList.add('coach');
@@ -3003,10 +3169,10 @@ openSetup=function(isNew){const m=isNew?{}:S.meta;const st={title:m.title||'',lo
   if(step===3){if(!st.market||!st.preset)body='<p class="tip">앞 단계에서 시장과 장르를 먼저 골라 주세요.</p>';else{const L=lensFor(st.market,st.preset);
    body=`<p class="tip">${us?'미국 출판에서 흔히 쓰는 분량이에요. 투고할 때 단어 수는 에이전트가 가장 먼저 보는 숫자예요.':'한국 웹소설 연재에서 흔한 규모예요. 유료 연재는 보통 회당 공백 포함 5,000자 안팎을 기준으로 해요.'} <em>업계 관행 기준이고, 플랫폼·출판사마다 달라요.</em></p>
    <div class="lens">${L.map(o=>`<button type="button" data-c-len="${o[0]}" aria-pressed="${st.len===o[0]}">${o[6]?'<i class="rec">추천</i>':''}<b>${o[1]}</b><strong>${o[2]}</strong><span>${o[3]}</span>${us?`<em>≈ ${Math.round(o[4]/o[5])}챕터 · 챕터당 ${o[5].toLocaleString()} words 안팎 · ${paperTxt(o[4],true)}</em>`:`<em>${paperTxt(o[4]*5000,false)} (회당 5,000자 기준)</em>`}</button>`).join('')}</div>
-   ${us?`<div class="g3"><label class="f"><span>Words per book · 권당 단어</span><input type="number" id="cW" step="1000" value="${st.words}"></label><label class="f"><span>Words per chapter · 챕터당</span><input type="number" id="cCW" step="100" value="${st.chw}"></label><label class="f"><span>Chapters · 챕터 수</span><input type="number" id="cTg" value="${st.target}"></label></div>`
-   :`<div class="g3"><label class="f"><span>Episodes · 목표 화수</span><input type="number" id="cTg" value="${st.target}"></label><label class="f"><span>Characters / ep · 회당 글자</span><select id="cWT">${[[4000,'4,000자 · 짧게'],[5000,'5,000자 · 유료 연재 표준'],[5500,'5,500자 · 넉넉하게'],[6000,'6,000자 이상']].map(([v,l])=>opt(v,l,st.wt)).join('')}</select></label><label class="f"><span>Upload · 연재 주기</span><select id="cPl">${['','매일','주 5회 (월~금)','주 3회','주 2회'].map(v=>opt(v,v||'나중에 정할게요',st.plan)).join('')}</select></label></div><p class="tip">주 5회 연재라면 시작 전에 20~30화를 비축해 두면 마음이 편해요.</p>`}`}}
+   ${us?`${lenCalcUS(st)}<details class="adv"><summary>숫자를 직접 고치고 싶다면</summary><div class="g3"><label class="f"><span>Words per book · 권당 단어</span><input type="number" id="cW" step="1000" value="${st.words}"></label><label class="f"><span>Words per chapter · 챕터당 단어</span><input type="number" id="cCW" step="100" value="${st.chw}"></label><label class="f"><span>Chapters · 챕터 수</span><input type="number" id="cTg" value="${st.target}"></label></div></details>`
+   :lenCalcKR(st)}`}}
   if(step===4)body=`<p class="tip">어떤 순서로 긴장을 쌓을지 먼저 정해요. 고른 방식은 Story map에 목표 지점으로 표시되고, 챕터마다 “지금 어디쯤인지”와 권장 텐션을 알려 줘요. 나중에 바꿀 수 있어요.</p>
-   <div class="structs">${Object.entries(STRUCT).map(([k,v])=>`<button type="button" data-c-st="${k}" aria-pressed="${st.structure===k}">${k===rec?'<i class="rec">추천</i>':''}<b>${v.n} <small>${v.en}</small></b><span>${v.d}</span><em>${v.best}</em><div class="bt">${v.b.map(x=>esc(x[0].split(' · ')[0])).join(' → ')}</div></button>`).join('')}</div>
+   <div class="structs">${Object.entries(STRUCT).map(([k,v])=>`<button type="button" data-c-st="${k}" aria-pressed="${st.structure===k}">${k===rec?'<i class="rec">추천</i>':''}<b>${v.n} <small>${v.en}</small></b><span>${v.d}</span><em>${v.best}</em>${structSpark(v)}</button>`).join('')}</div>
    <button class="btn link" type="button" data-c="ask">✦ 어떤 방식이 맞을지 Claude와 상의하기</button>`;
   $('#su').innerHTML=`<div class="chd"><h3>${isNew?'새로운 소설 쓰기':'작품 설정'}</h3><ol class="steps">${STEPS.map((s,i)=>`<li class="${i===step?'on':i<step?'done':''}"><button type="button" data-c-step="${i}">${i+1}. ${s}</button></li>`).join('')}</ol></div><div class="cbody">${body}</div>
   <div class="btns end"><button class="btn" type="button" data-c="x">취소</button>${step?'<button class="btn" type="button" data-c="back">이전</button>':''}${step<4?'<button class="btn pri" type="button" data-c="next">다음</button>':`<button class="btn pri" type="button" data-c="ok">${isNew?'시작하기':'저장'}</button>`}</div>`};
@@ -3017,6 +3183,9 @@ openSetup=function(isNew){const m=isNew?{}:S.meta;const st={title:m.title||'',lo
   if(d.cMk){st.market=d.cMk;st.len='';if(st.preset)fillLen();draw();return}
   if(d.cG){st.preset=d.cG;st.len='';if(st.market)fillLen();if(!st.structure||!isNew)0;draw();return}
   if(d.cLen){st.len=d.cLen;fillLen();draw();return}
+  if(d.cBk){st.books=+d.cBk;draw();return}
+  if(d.cChn){st.target=+d.cChn;st.chw=Math.round(st.words/st.target/50)*50;draw();return}
+  if(d.cPt){st.parts=+d.cPt;draw();return}
   if(d.cSt){st.structure=d.cSt;draw();return}
   if(d.cStep){step=+d.cStep;if(step>=3&&st.market&&st.preset&&!st.len)fillLen();draw();return}
   if(d.c==='x'){closeModal();return}
@@ -3025,7 +3194,7 @@ openSetup=function(isNew){const m=isNew?{}:S.meta;const st={title:m.title||'',lo
   if(d.c==='ask'){askAI(`나는 ${st.market==='us'?'미국 출판':'한국 웹소설 연재'}용 ${(PRESETS.find(p=>p[0]===st.preset)||['',''])[1]} 소설을 ${st.target}${st.market==='us'?'챕터':'화'} 분량으로 쓰려고 해. 로그라인: ${st.logline||'(아직 없음)'}. 3막 구조, Save the Cat, 로맨스 4단계(Romancing the Beat), 기승전결, 연재형 아크 사다리, 영웅의 여정, 7포인트 구조 중 어떤 전개 방식이 이 작품에 효과적일지 장단점과 함께 추천해 줘. 추천 방식으로 챕터 번호별 주요 지점도 잡아 줘.`);return}
   if(d.c==='ok'){if(!st.market||!st.preset){step=1;draw();toast('시장과 장르를 골라 주세요');return}if(!st.structure)st.structure=recStruct(st.market,st.preset);
    const lab=(PRESETS.find(p=>p[0]===st.preset)||['',''])[1],L=lensFor(st.market,st.preset).find(x=>x[0]===st.len);
-   const set={title:st.title,logline:st.logline,market:st.market,preset:st.preset,genre:lab,lenKey:st.len,lenName:L?(st.market==='us'?L[2]:L[1]+' · '+L[2]):'',target:st.target,structure:st.structure,povStyle:st.pov,ending:st.ending,tropes:st.tropes,spice:st.spice};
+   const set={title:st.title,logline:st.logline,market:st.market,preset:st.preset,genre:lab,lenKey:st.len,lenName:L?(st.market==='us'?L[2]:L[1]+' · '+L[2]):'',target:st.target,structure:st.structure,povStyle:st.pov,ending:st.ending,tropes:st.tropes,spice:st.spice,seriesBooks:st.books,parts:st.parts};
    if(st.market==='us'){set.bookWords=st.words;set.chWords=st.chw}else{set.wordTarget=st.wt;set.serialPlan=st.plan}
    closeModal();if(isNew)createBook(set);else{mark(true);Object.assign(S.meta,set);commit();renderAll();toast('작품 설정을 저장했어요 ✦')}}};
  draw()};
@@ -3073,16 +3242,16 @@ renderMap=function(){renderMapCtl();const svg=$('#map');if(!svg||!svg.clientWidt
   o+=`<path class="mp-area" d="${d} L${pts.at(-1)[0]},${yT(1)} L${pts[0][0]},${yT(1)}Z"/><path class="mp-line" d="${d}" stroke-width="${cw<5?1.5:2.5}"/>`;
   if(cw>=5)ids.forEach((i,k)=>{const e=E[i],c=isHot(e.type)?'hot':isRest(e.type)?'rest':'';o+=`<circle class="mp-pt ${c}${e.id===sel.e?' on':''}" cx="${pts[k][0]}" cy="${pts[k][1]}" r="${e.id===sel.e?6:Math.min(4.5,cw/3+1.5)}"/>`})}
  /* threads */
- if(F.length){const rh=14,y0=lane('복선',F.length*rh+10,`${S.fores.length}개 중 중요도순`);
+ if(F.length){const rh=14,y0=lane('복선',F.length*rh+10,'● 심음 ◆ 회수 ? 미정');
   F.forEach((f,k)=>{const p=epIdx(f.plant),q=epIdx(f.payoff),yy=y0+8+k*rh;if(p<0)return;const a=Math.max(p,c0),bq=q>=0?q:Math.max(n-1,p);if(bq<c0||a>c1)return;const xa=x(a),xb=x(Math.min(bq,c1));
    o+=`<g><title>${esc(f.title||'복선')} · ${p+1}${U2}에 심음${q>=0?` → ${q+1}${U2} 회수`:' · 회수 미정'}</title><line class="mp-th${q<0?' open':''}" x1="${xa}" x2="${xb}" y1="${yy}" y2="${yy}"/>${inW(p)?`<circle class="mp-pl" cx="${x(p)}" cy="${yy}" r="3.5"/>`:''}${q>=0&&inW(q)?`<path class="mp-po" d="M${x(q)},${yy-4.5} l4.5,4.5 l-4.5,4.5 l-4.5,-4.5z"/>`:''}${q<0?`<text class="mp-q" x="${xb+6}" y="${yy+4}">?</text>`:''}</g>`});
   const notes=(S.meta.notes||[]).filter(t=>!t.done&&+t.due>0);notes.forEach(t=>{const i=+t.due-1;if(!inW(i))return;o+=`<path class="mp-flag" d="M${x(i)},${y0+2} v${F.length*rh+6} M${x(i)},${y0+2} h7 l-2,3 l2,3 h-7"><title>메모 · ${i+1}${U2}: ${esc(t.text)}</title></path>`})}
  /* characters */
- if(mainC.length&&n){const rh=13,y0=lane('인물',mainC.length*rh+10,'■ 시점 인물(POV)');
+ if(mainC.length&&n){const rh=13,y0=lane('인물',mainC.length*rh+10,'▮ 등장 · 진한 칸 = 시점');
   mainC.forEach((c,k)=>{const yy=y0+5+k*rh;o+=`<text class="mp-cn" x="${L-10}" y="${yy+9}" text-anchor="end">${esc((c.name||'?').slice(0,9))}</text>`;
    ids.forEach(i=>{const e=E[i];if(!e.chars.includes(c.id))return;const pov=e.pov===c.id;o+=`<rect class="mp-ch${pov?' pov':''}" x="${x(i)-Math.max(1,cw/2-1)}" y="${yy+1}" width="${Math.max(1.5,cw-2)}" height="9" rx="2" style="${pov?`fill:${esc(c.color||'#8b77f0')}`:''}"/>`})})}
  /* reader knowledge */
- if(n){const y0=lane('독자 정보',30,'새 정보 · 질문');ids.forEach(i=>{const e=E[i],k=String(e.learnR||'').split('\n').filter(s=>s.trim()).length;if(k)o+=`<rect class="mp-kn" x="${x(i)-Math.max(1,cw/2-2)}" y="${y0+22-Math.min(4,k)*5}" width="${Math.max(1.5,cw-4)}" height="${Math.min(4,k)*5}" rx="1.5"><title>${i+1}${U2}: 독자가 새로 알게 된 것 ${k}개</title></rect>`;
+ if(n){const y0=lane('독자 정보',30,'▮ 새 정보 ? 질문 ! 풀림');ids.forEach(i=>{const e=E[i],k=String(e.learnR||'').split('\n').filter(s=>s.trim()).length;if(k)o+=`<rect class="mp-kn" x="${x(i)-Math.max(1,cw/2-2)}" y="${y0+22-Math.min(4,k)*5}" width="${Math.max(1.5,cw-4)}" height="${Math.min(4,k)*5}" rx="1.5"><title>${i+1}${U2}: 독자가 새로 알게 된 것 ${k}개</title></rect>`;
    if(S.questions.some(q=>q.raised===e.id))o+=`<text class="mp-qr" x="${x(i)}" y="${y0+9}" text-anchor="middle">?</text>`;if(S.questions.some(q=>q.answer===e.id))o+=`<text class="mp-qa" x="${x(i)}" y="${y0+9}" text-anchor="middle">!</text>`})}
  /* axis + hit areas */
  const ya=y;y+=20;const step=[1,2,5,10,20,25,50,100,200,500].find(v=>v*cw>=28)||1000;for(let i=c0;i<=c1;i++){if((i+1)%step&&i!==c0)continue;o+=`<text class="mp-ax" x="${x(i)}" y="${ya+14}" text-anchor="middle">${i+1}</text>`}
@@ -3287,6 +3456,15 @@ function aiEpBody(e,i){const x=S.ai?.ch?.[e.id],U2=unitN();
 const OL=()=>{if(!S.outline||!Array.isArray(S.outline.big))S.outline={big:[]};S.outline.big.forEach(b=>{if(!Array.isArray(b.small))b.small=[]});return S.outline};
 function bigCheck(b){return (S.ai?.structure?.checks||[]).find(c=>c.id&&c.id===b.id)||(S.ai?.structure?.checks||[]).find(c=>c.title&&b.title&&c.title.trim()===b.title.trim())}
 function chipsFor(f,t){const o=[];for(let k=Math.max(1,f);k<=Math.min(t,S.eps.length)&&o.length<60;k++)o.push(`<button type="button" class="cc" data-goep="${S.eps[k-1].id}" title="${esc(S.eps[k-1].title||'')}">${k}</button>`);return o.join('')}
+function bigTop(){const O=OL(),m=S.meta,n=S.eps.length,tg=Math.max(+m.target||0,n),U2=unitN(),stc=STRUCT[m.structure];
+ const cols=['#8b77f0','#ee86b9','#65c8bf','#f3b77a','#8fb7ef','#c59ae6','#9ccf85','#e8939b'];const where=k=>{const i=O.big.findIndex(b=>k>=(+b.from||0)&&k<=(+b.to||0));if(i<0)return null;const sm=O.big[i].small.find(s=>k>=(+s.from||0)&&k<=(+s.to||0));return {i,b:O.big[i],s:sm}};
+ const cells=[];for(let k=1;k<=Math.min(tg,600);k++){const w=where(k),e=S.eps[k-1];cells.push(`<button type="button" class="bcell${e?' done':''}" ${e?`data-goep="${e.id}"`:'disabled'} style="--c:${w?cols[w.i%cols.length]:'#cfc8e6'}" title="${k}${U2}${e?' · '+esc(e.title||''):' · 아직 없음'}${w?` · ${esc(w.b.title||'큰 에피소드 '+(w.i+1))}${w.s?' › '+esc(w.s.title||'작은 에피소드'):''}`:' · 큰 에피소드 밖'}">${tg<=80?k:''}</button>`)}
+ const out=[];for(let k=1;k<=tg;k++)if(!where(k))out.push(k);
+ return `<div class="card bigtop"><div class="bth"><h2>큰 그림 · 작품 전체</h2><button class="btn sm" type="button" data-bg="setup">전개 방식·분량 바꾸기</button></div>
+  <label class="f"><span>Logline · 한 줄 요약</span><input type="text" data-bm="logline" value="${esc(m.logline||'')}" placeholder="누가, 무엇을 원하고, 무엇이 막는가"></label>
+  <div class="g2"><label class="f"><span>Ending · 결말 방향</span><input type="text" data-bm="endingNote" value="${esc(m.endingNote||'')}" placeholder="예: 둘은 왕관을 버리고 함께 떠난다 (HEA)"></label><label class="f"><span>Theme · 이 이야기가 끝내 말하려는 것</span><input type="text" data-bm="theme" value="${esc(m.theme||'')}" placeholder="예: 힘보다 선택이 사람을 만든다"></label></div>
+  <p class="sec">${U2} 지도 · 색 = 큰 에피소드 · 진한 칸 = 이미 만든 ${U2} <em>${stc?esc(stc.n)+' · ':''}목표 ${tg}${U2}</em></p><div class="bstrip">${cells.join('')}</div>
+  ${out.length&&O.big.length?`<p class="note">큰 에피소드에 안 들어간 ${U2}: ${rng(out.map(k=>k-1)).replace(/,/g,', ')}</p>`:''}</div>`}
 function renderBig(){const box=$('#bigBody');if(!box)return;if(!hasBook()){box.innerHTML='';return}const O=OL(),n=S.eps.length,us=mk()==='us',U2=unitN(),stc=STRUCT[S.meta.structure];
  const PL={on:'계획대로',drift:'조금 벗어남',off:'계획과 다름'};
  const card=(b,k)=>{const len=Math.max(0,(+b.to||0)-(+b.from||0)+1),w=Math.max(0,Math.min(n,+b.to||0)-Math.max(1,+b.from||1)+1),c=bigCheck(b);
@@ -3294,6 +3472,7 @@ function renderBig(){const box=$('#bigBody');if(!box)return;if(!hasBook()){box.i
   <input class="goal" data-bf="goal" value="${esc(b.goal||'')}" placeholder="이 구간에서 주인공이 원하는 것, 그리고 끝나면 무엇이 달라지는지">
   <div class="bprog"><span class="tube" style="--p:${len?Math.round(w/len*100):0}%"><i></i></span><em>쓴 ${U2} ${w} / ${len||'—'}</em></div>
   ${c?.note?`<p class="bnote">✦ ${esc(c.note)}</p>`:''}
+  ${!b.small.length&&chipsFor(+b.from||0,+b.to||0)?`<div class="ccs big">${chipsFor(+b.from||0,+b.to||0)}</div>`:''}
   <div class="smalls">${b.small.map((s,j)=>{const sc=bigCheck(s);return `<div class="smr" data-sk="${j}"><input class="sti" data-sf="title" value="${esc(s.title||'')}" placeholder="작은 에피소드"><span class="rng"><input type="number" min="1" data-sf="from" value="${s.from||''}" aria-label="시작">–<input type="number" min="1" data-sf="to" value="${s.to||''}" aria-label="끝"></span><input class="sgo" data-sf="goal" value="${esc(s.goal||'')}" placeholder="어떤 사건이 어떻게 매듭지어지나">${sc?`<span class="pill ${sc.status}" title="${esc(sc.note)}">${PL[sc.status]}</span>`:''}<button class="x" type="button" data-bg="delSmall" aria-label="작은 에피소드 삭제">×</button><div class="ccs">${chipsFor(+s.from||0,+s.to||0)}</div></div>`}).join('')}
   <button class="btn sm" type="button" data-bg="addSmall">＋ 작은 에피소드</button></div></div>`};
  box.innerHTML=`<div class="bigwrap"><div class="bigmain">
@@ -3303,6 +3482,7 @@ function renderBig(){const box=$('#bigBody');if(!box)return;if(!hasBook()){box.i
    <div><b>큰 에피소드 · 아크</b><span>주인공의 큰 목표 하나가 걸린 흐름이에요. 작은 에피소드 여러 개로 이뤄져요. ${us?'단행본에서는 막(Act) 하나와 비슷하고 보통 8~15챕터예요.':'연재에서는 보통 20~50화예요.'}</span></div>
    <div><b>큰 그림</b><span>작품 전체예요. 고른 전개 방식${stc?`(${esc(stc.n)})`:''}과 결말이 기준이 돼요.</span></div></div>
    <p class="note">여기서는 덩어리만 크게 잡으세요. 실제 원고가 이 계획대로 가는지는 Claude가 분석해서 각 덩어리 옆에 표시해요.</p></div>
+  ${bigTop()}
   ${O.big.length?O.big.map(card).join(''):`<div class="card bigempty"><p>아직 큰 그림이 없어요. 고른 전개 방식으로 초안을 만들거나 직접 추가하세요.</p></div>`}
   <div class="btns">${O.big.length?'':`<button class="btn pri" type="button" data-bg="draft">전개 방식으로 초안 만들기</button>`}<button class="btn" type="button" data-bg="addBig">＋ 큰 에피소드 추가</button></div>
  </div><aside class="bigside"><div class="card"><h2>✦ 계획대로 가고 있나요?</h2>${S.ai?.structure?.summary?`<p class="bsum">${esc(S.ai.structure.summary).replace(/\n/g,'<br>')}</p>`:`<p class="note">Claude 분석을 반영하면 계획과 실제 원고를 비교한 결과가 여기에 나와요.</p>`}${aiBar(true)}</div>
@@ -3313,9 +3493,10 @@ VIEWS.push('big');VIEW_T.big='Big picture';
 {const a=renderView;renderView=function(){a();if(view==='big')renderBig()}}
 {const bb=$('#bigBody');let pend=false;
  const tgt=t=>{const bk=t.closest('[data-bk]');if(!bk)return{};const b=OL().big[+bk.dataset.bk];const sk=t.closest('[data-sk]');return {b,s:sk&&b?b.small[+sk.dataset.sk]:null}};
- bb.addEventListener('input',e=>{const t=e.target,{b,s}=tgt(t);if(!b)return;const f=t.dataset.bf||t.dataset.sf;if(!f)return;const o=t.dataset.sf?s:b;if(!o)return;if(!pend){mark(true);pend=true}o[f]=t.type==='number'?(+t.value||''):t.value;commit({noLists:true})});
+ bb.addEventListener('input',e=>{const t=e.target;if(t.dataset.bm){if(!pend){mark(true);pend=true}S.meta[t.dataset.bm]=t.value;commit({noLists:true});return}const {b,s}=tgt(t);if(!b)return;const f=t.dataset.bf||t.dataset.sf;if(!f)return;const o=t.dataset.sf?s:b;if(!o)return;if(!pend){mark(true);pend=true}o[f]=t.type==='number'?(+t.value||''):t.value;commit({noLists:true})});
  bb.addEventListener('change',e=>{pend=false;if(e.target.type==='number')renderBig()});
  bb.addEventListener('click',e=>{const g=e.target.closest('[data-goep]');if(g){go('episodes');openPanel(g.dataset.goep);return}const c=e.target.closest('[data-bg]');if(!c)return;const k=c.dataset.bg,O=OL(),{b,s}=tgt(c),tg=+S.meta.target||S.eps.length||30;
+  if(k==='setup'){openSetup(false);return}
   if(k==='draft'){const B=beatsOf();if(!B.length){toast('먼저 작품 설정에서 전개 방식을 골라 주세요');return}mark(true);
    B.forEach((x,j)=>{const f=Math.round(x[1]*tg)+1,nx=B[j+1]?Math.round(B[j+1][1]*tg):tg;if(nx<f&&j<B.length-1)return;O.big.push({id:nid('bg'),title:x[0],goal:'',from:Math.min(f,tg),to:Math.max(Math.min(f,tg),nx),small:[]})});commit();renderBig();toast('전개 방식으로 초안을 만들었어요. 이름과 범위를 내 이야기에 맞게 고쳐 주세요');return}
   if(k==='addBig'){mark(true);const last=O.big[O.big.length-1];const f=last?(+last.to||0)+1:1;O.big.push({id:nid('bg'),title:'',goal:'',from:f,to:f+9,small:[]});commit();renderBig();return}
@@ -3438,6 +3619,170 @@ VIEWS.push('guide');VIEW_T.guide='How to use';
 /* point to the guide from every Claude bar */
 {const a=aiBar;aiBar=function(c){return a(c).replace('</div><div class="btns">',`<button type="button" class="glink" data-gguide>사용법 보기</button></div><div class="btns">`)}}
 document.addEventListener('click',e=>{if(e.target.closest('[data-gguide]'))go('guide')});
+
+/* ===================== v11 · friendly length, merged analysis, timeline, home ===================== */
+/* ---------- length: pick roughly, we calculate ---------- */
+function lenCalcUS(st){const w=+st.words||0,t=+st.target||1,chw=Math.round(w/t/50)*50,bk=+st.books||1,P=paperOf(w,true);
+ const opts=[['긴 챕터',Math.max(8,Math.round(w/4200))],['보통',Math.max(10,Math.round(w/3000))],['짧은 챕터',Math.max(12,Math.round(w/2100))]];
+ return `<div class="f"><span>Series · 몇 권짜리 이야기인가요?</span><div class="chips">${[1,2,3,4,5].map(k=>`<button type="button" data-c-bk="${k}" aria-pressed="${bk===k}">${k===1?'단권':k===5?'5권 이상':k+'권 시리즈'}</button>`).join('')}</div></div>
+ <div class="f"><span>Chapters · 한 권을 어떻게 나눌까요?</span><div class="chips">${opts.map(([l,n])=>`<button type="button" data-c-chn="${n}" aria-pressed="${t===n}">${l} · 약 ${n}챕터</button>`).join('')}</div></div>
+ <div class="calc"><p class="sec">자동 계산</p><div class="cgrid">
+  <div><b>${w.toLocaleString()}</b><span>권당 단어</span></div><div><b>${t}</b><span>권당 챕터</span></div><div><b>${chw.toLocaleString()}</b><span>챕터당 단어</span></div><div><b>${P?P.pg.toLocaleString():'—'}<small>쪽</small></b><span>실물책 한 권 · 종이 ${P?P.sh.toLocaleString():'—'}&#51109;</span></div></div>
+  ${bk>1?`<p class="cnote">${bk}권 시리즈 전체 약 ${(w*bk).toLocaleString()} words · 실물책 약 ${(P?P.pg*bk:0).toLocaleString()}쪽. 지금 만드는 작품은 1권이에요. 다음 권은 My novels에서 사본으로 이어 가면 편해요.</p>`:''}
+  <p class="cnote">길이 카드를 고르면 권당 단어가, 챕터 나누기를 고르면 챕터 수가 정해지고 나머지는 계산돼요. 미국 소설은 보통 챕터당 2,000~4,000 words, 실물책 한 쪽에 약 275 words가 들어가요.</p></div>`}
+function lenCalcKR(st){const t=+st.target||0,wt=+st.wt||5000,pt=+st.parts||1,tot=t*wt,P=paperOf(tot,false);const per=pt>1?Math.round(t/pt):t;
+ const plan=String(st.plan||''),wk=plan.includes('매일')?7:plan.includes('5')?5:plan.includes('3')?3:plan.includes('2')?2:0;
+ return `<div class="g3"><label class="f"><span>Episodes · 목표 화수</span><input type="number" id="cTg" value="${t}"></label><label class="f"><span>Characters / ep · 회당 글자</span><select id="cWT">${[[4000,'4,000자 · 짧게'],[5000,'5,000자 · 유료 연재 표준'],[5500,'5,500자 · 넉넉하게'],[6000,'6,000자 이상']].map(([v,l])=>opt(v,l,wt)).join('')}</select></label><label class="f"><span>Upload · 연재 주기</span><select id="cPl">${['','매일','주 5회 (월~금)','주 3회','주 2회'].map(v=>opt(v,v||'나중에 정할게요',plan)).join('')}</select></label></div>
+ <div class="f"><span>Parts · 몇 부로 나눌까요?</span><div class="chips">${[1,2,3,4,5].map(k=>`<button type="button" data-c-pt="${k}" aria-pressed="${pt===k}">${k===1?'나누지 않음':k===5?'5부 이상':k+'부'}</button>`).join('')}</div></div>
+ <div class="calc"><p class="sec">자동 계산</p><div class="cgrid">
+  <div><b>${t}</b><span>전체 화수</span></div><div><b>${pt>1?per:'—'}</b><span>부당 약 화수</span></div><div><b>${(tot/10000).toFixed(tot>=1e5?0:1)}<small>만 자</small></b><span>전체 분량</span></div><div><b>${P?P.pg.toLocaleString():'—'}<small>쪽</small></b><span>실물책 환산 · 종이 ${P?P.sh.toLocaleString():'—'}&#51109; · 약 ${P?Math.max(1,Math.round(P.pg/320)):0}권</span></div></div>
+  <p class="cnote">${wk?`${plan} 연재면 약 ${Math.ceil(t/wk/4.3)}개월이 걸려요. `:''}주 5회 연재라면 시작 전에 20~30화를 비축해 두면 마음이 편해요. 실물책은 한 쪽에 약 700자, 한 권 320쪽 기준이에요.</p></div>`}
+/* re-render length calc as numbers are typed */
+document.addEventListener('input',e=>{if(!['cW','cCW','cTg','cWT'].includes(e.target.id))return;const su=e.target.closest('.coach');if(!su)return;clearTimeout(window.__lc);window.__lc=setTimeout(()=>{const c=su.querySelector('.calc');if(!c||!SU_ST)return;SU_ST.words=+su.querySelector('#cW')?.value||SU_ST.words;SU_ST.target=+su.querySelector('#cTg')?.value||SU_ST.target;SU_ST.wt=+su.querySelector('#cWT')?.value||SU_ST.wt;const tmp=document.createElement('div');tmp.innerHTML=SU_ST.market==='us'?lenCalcUS(SU_ST):lenCalcKR(SU_ST);c.replaceWith(tmp.querySelector('.calc'))},250)});
+document.addEventListener('change',e=>{if(e.target.id==='cWT'||e.target.id==='cPl'){const su=e.target.closest('.coach');if(su)su.querySelector('#cTg')?.dispatchEvent(new Event('input',{bubbles:true}))}});
+
+/* ---------- structure cards: small tension picture ---------- */
+function structSpark(v){const W=260,H=46,pts=v.b.map(x=>[8+x[1]*(W-16),H-6-(x[2]-1)/9*(H-14)]);const d=pts.map((p,k)=>(k?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+ return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><line x1="8" x2="${W-8}" y1="${H-4}" y2="${H-4}"/><path d="${d}"/>${pts.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6"/>`).join('')}</svg><ol class="sbeats">${v.b.map(x=>`<li><em>${Math.round(x[1]*100)}%</em>${esc(x[0].split(' · ').pop())}</li>`).join('')}</ol>`}
+
+/* ---------- new-book setup ⟷ Analysis: everything in one place ---------- */
+let SU_ST=null,suTab='keys',suWk=null,suWf='mine';
+function suWith(st,fn){const keep=S;try{S=normalize({meta:{market:st.market,preset:st.preset,ending:st.ending,povStyle:st.pov,tropes:st.tropes,spice:st.spice}});return fn()}catch(e){return ''}finally{S=keep}}
+kpSetup=function(st){SU_ST=st;if(!st.market||!st.preset)return '<p class="tip">앞 단계에서 시장과 장르를 먼저 골라 주세요.</p>';
+ const us=st.market==='us',rom=['romance','rofan','darkrofan','romantasy','darkromance'].includes(st.preset);
+ const tabs=[['keys','챙길 것'],['works','인기작 분석'],['cmp','미국 · 한국 비교'],['data','시장 데이터']];
+ return `<p class="tip">${us?'미국 출판':'한국 웹소설 연재'} · ${esc((PRESETS.find(p=>p[0]===st.preset)||['',''])[1])}의 시장 분석이에요. Analysis 화면과 같은 내용이고, 작품을 만든 뒤에도 Analysis에서 이 기준으로 계속 점검해요.</p>
+ ${us&&rom?`<div class="g2"><label class="f"><span>Tropes · 핵심 트로프 (쉼표로)</span><input type="text" id="cTr" value="${esc(st.tropes)}" placeholder="enemies to lovers, forced proximity, morally grey hero"></label><label class="f"><span>Spice · 수위</span><select id="cSp">${opt('','나중에 정할게요',String(st.spice))}${[0,1,2,3,4,5].map(k=>opt(String(k),k?'🌶'.repeat(k)+` ${k}/5`:'0 · 클로즈드 도어',String(st.spice))).join('')}</select></label></div>`:''}
+ <div class="seg sm sutabs">${tabs.map(([k,l])=>`<button type="button" data-su-tab="${k}" aria-pressed="${suTab===k}">${l}</button>`).join('')}</div>
+ <div id="suAn" class="suan">${suPane(st)}</div>`};
+function suPane(st){if(suTab==='cmp'){const d=document.createElement('div');renderCmp(d);return d.innerHTML}
+ if(suTab==='data'){return suWith(st,()=>{const d=document.createElement('div');renderMkData(d);return d.innerHTML})}
+ if(suTab==='works'){if(!MKT){const d=document.createElement('div');renderCmp(d);return d.innerHTML}const mk2=st.market,ws=(MKT.works||[]).filter(w=>suWf==='all'||(suWf==='mine'?w.market===mk2:w.market===suWf));if(!ws.some(w=>w.id===suWk))suWk=ws[0]?.id||null;const w=MKT.works.find(x=>x.id===suWk);
+  return `${disc()}<div class="wkwrap"><div class="wklist"><div class="seg sm">${[['mine','내 시장'],['us','US'],['kr','KR'],['all','All']].map(([k,l])=>`<button type="button" data-su-wf="${k}" aria-pressed="${suWf===k}">${l}</button>`).join('')}</div>${ws.map(x=>`<button type="button" class="row glass wkr" data-su-wk="${x.id}" aria-current="${x.id===suWk}"><span class="flag">${x.market==='us'?'🇺🇸':'🇰🇷'}</span><span class="nm">${esc(x.title)}</span><span class="meta">${esc(x.author||'')}${x.year?' · '+x.year:''} · ${esc(x.subgenre||'')}</span></button>`).join('')}</div><div class="wkd glass">${w?workDetail(w).replace('id="beatSvg"','id="suBeat"').replace(/<button class="btn ai sm" type="button" data-wkask[^>]*>[^<]*<\/button>/,''):'<p class="empty">작품을 골라 주세요.</p>'}</div></div>`}
+ const rom=['romance','rofan','darkrofan','romantasy','darkromance'].includes(st.preset),us=st.market==='us';
+ return suWith(st,()=>{const kp=keyPoints();return `${rom?`<div class="glass kcard sucurve"><h2>Couple curve · 관계 단계 기준선</h2><svg id="suCurve" class="relc"></svg><p class="note">옅은 띠는 ${us?'미국 단행본 인기작(Fourth Wing: 첫 키스 56%, 첫 정사 77%)':'장기 연재 로맨스'}에서 본 관계 단계 흐름이에요 (추론). 작품을 만든 뒤 각 ${us?'챕터':'화'}의 커플 관계 단계를 고르면 내 곡선이 이 위에 그려져요.</p></div>`:''}
+  ${kp.map(g=>`<div class="kgrp"><p class="sec">${esc(g.group)}</p>${g.items.map(it=>`<div class="kit glass"><span class="kdot ${it.manual?'man':'mid'}"></span><div><b>${esc(it.t)}</b>${it.status?badge(it.status):''}<p>${esc(it.d)}</p>${it.hint?`<span class="kn">${esc(it.hint)}</span>`:''}${it.basis?`<span class="kn">근거작: ${it.basis.map(id=>esc(MKT?.works.find(w=>w.id===id)?.title||id)).join(', ')}</span>`:''}<span class="kn">${it.manual?'쓰면서 직접 확인하고 체크해요':'작품을 쓰면 자동으로 확인해요'}</span></div></div>`).join('')}</div>`).join('')}`})}
+function suDraw(){const box=$('#suAn');if(!box||!SU_ST)return;box.innerHTML=suPane(SU_ST);document.querySelectorAll('[data-su-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.suTab===suTab));requestAnimationFrame(()=>{suCurve();suBeats()})}
+function suCurve(){const svg=$('#suCurve');if(!svg||!svg.clientWidth||!SU_ST)return;const W=svg.clientWidth,H=svg.clientHeight||190,us=SU_ST.market==='us',Lp=74,R=10,T=8,B=22,y=k=>T+(7-k)/7*(H-T-B);let o='';
+ STAGES.forEach((s,k)=>{o+=`<line x1="${Lp}" x2="${W-R}" y1="${y(k)}" y2="${y(k)}" stroke="currentColor" opacity=".08"/><text x="${Lp-8}" y="${y(k)+4}" text-anchor="end" font-size="10.5" fill="currentColor" opacity=".55">${s}</text>`});
+ const band=us?[[0,0],[.05,1],[.2,2],[.56,3],[.7,5],[.77,4],[.85,6],[1,7]]:[[0,0],[.08,1],[.2,2],[.32,3],[.45,4],[.55,5],[.75,6],[1,7]];
+ o+=`<path d="${band.map(([p,k],j)=>`${j?'L':'M'}${Lp+p*(W-Lp-R)},${y(k)}`).join(' ')}" fill="none" stroke="#B7A0FF" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" opacity=".28"/>`;
+ o+=`<text x="${Lp}" y="${H-4}" font-size="10.5" fill="currentColor" opacity=".55">시작</text><text x="${W-R}" y="${H-4}" text-anchor="end" font-size="10.5" fill="currentColor" opacity=".55">끝</text>`;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=o}
+function suBeats(){const svg=$('#suBeat');if(!svg||!svg.clientWidth)return;const w=MKT?.works.find(x=>x.id===suWk);if(!w)return;const W=svg.clientWidth,H=120,L=8,R=8,bot=34,x=p=>L+p*(W-L-R);let o=`<rect x="${L}" y="${H-bot+8}" width="${W-L-R}" height="8" rx="4" fill="currentColor" opacity=".07"/>`;
+ (w.beats||[]).filter(b=>Array.isArray(b.pos)).forEach(b=>{const a=x(b.pos[0]),z=x(b.pos[1]||b.pos[0]),c=BT_COL[b.type]||'#8960F5';o+=`<line x1="${(a+z)/2}" x2="${(a+z)/2}" y1="10" y2="${H-bot+8}" stroke="${c}" stroke-dasharray="3 3" opacity=".6"/><rect x="${a-3}" y="${H-bot+6}" width="${Math.max(6,z-a+6)}" height="12" rx="6" fill="${c}"><title>${esc(b.chapter)} · ${esc(b.beat)}</title></rect>`});
+ o+=`<text x="${L}" y="${H-2}" font-size="10.5" fill="currentColor" opacity=".55">시작</text><text x="${W/2}" y="${H-2}" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".55">50%</text><text x="${W-R}" y="${H-2}" text-anchor="end" font-size="10.5" fill="currentColor" opacity=".55">끝</text>`;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=o}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-su-tab],[data-su-wk],[data-su-wf]');if(!t||!SU_ST)return;e.stopPropagation();const su=t.closest('.coach');if(su){const tr=su.querySelector('#cTr'),sp=su.querySelector('#cSp');if(tr)SU_ST.tropes=tr.value.trim();if(sp)SU_ST.spice=sp.value}
+ if(t.dataset.suTab)suTab=t.dataset.suTab;if(t.dataset.suWk)suWk=t.dataset.suWk;if(t.dataset.suWf)suWf=t.dataset.suWf;suDraw()},true);
+new MutationObserver(()=>{if($('#suCurve')&&!$('#suCurve').innerHTML)suCurve();if($('#suBeat')&&!$('#suBeat').innerHTML)suBeats()}).observe(document.body,{childList:true,subtree:true});
+/* Analysis page shows the book setup it is judging against */
+{const a=renderKeys;renderKeys=function(box){a(box);if(!hasBook())return;const m=S.meta,us=mk()==='us',stc=STRUCT[m.structure];
+ box.insertAdjacentHTML('afterbegin',`<div class="setsum"><div><p class="sec">내 작품 설정 · 새 소설 만들기에서 고른 것</p><div class="ssf"><span>${us?'🇺🇸 미국 출판':'🇰🇷 한국 연재'}</span><span>${esc(m.genre||'장르 미정')}</span><span>${esc(m.lenName||'분량 미정')}</span><span>${m.target||'—'}${unitN()}</span>${us&&m.bookWords?`<span>${(+m.bookWords).toLocaleString()} words · ${paperTxt(+m.bookWords,true)}</span>`:''}${stc?`<span>${esc(stc.n)}</span>`:''}${+m.seriesBooks>1?`<span>${m.seriesBooks}권 시리즈</span>`:''}${+m.parts>1?`<span>${m.parts}부</span>`:''}</div></div><button class="btn sm" type="button" id="setsumB">작품 설정 바꾸기</button></div>`);
+ $('#setsumB').onclick=()=>openSetup(false)}}
+
+/* ---------- caret only where you can type ---------- */
+/* (css) */
+
+/* ---------- story map: say what the marks mean; use Claude's threads when none were written ---------- */
+{const box=$('#v-overview .c-map');if(box&&!$('#mpKey'))box.insertAdjacentHTML('beforeend',`<div class="mpkey" id="mpKey"><div><b>구조</b><span>◆ 고른 전개 방식의 주요 지점이 오는 자리</span></div><div><b>긴장도</b><span>선 = 실제 긴장도 · 점선 = 계획한 곡선 · 분홍 점 = 위기·절정 · 민트 점 = 숨 고르기</span></div><div><b>복선</b><span>● 심은 곳 → 선이 이어지는 동안 열려 있음 → ◆ 회수한 곳 · ? = 회수 미정 · 깃발 = 내 메모의 예정 위치</span></div><div><b>인물</b><span>칸 = 그 ${unitN()}에 등장 · 진한 색 칸 = 그 인물의 시점 · 점선 상자 = 오래 안 나온 구간</span></div><div><b>독자 정보</b><span>막대 = 독자가 새로 알게 된 것의 양 · ? = 질문이 생김 · ! = 질문이 풀림</span></div></div>`)}
+{const a=withAI;withAI=function(fn){const inner=a(fn);return function(...args){const A=S.ai;if(!A)return inner.apply(this,args);const id=n=>n&&S.eps[n-1]?S.eps[n-1].id:'';const keepF=S.fores,keepQ=S.questions;
+ if(!keepF.length&&A.threads.length)S.fores=A.threads.map((t,k)=>({id:'ai_f'+k,title:t.title,plant:id(t.planted),payoff:id(t.payoff),imp:1,desc:t.note||''}));
+ if(!keepQ.length&&A.questions.length)S.questions=A.questions.map((q,k)=>({id:'ai_q'+k,q:q.q,raised:id(q.raised),answer:id(q.answered),imp:1}));
+ try{return inner.apply(this,args)}finally{S.fores=keepF;S.questions=keepQ}}}}
+renderMap=withAI(renderMap);
+
+/* ---------- episode drawer: what the Claude buttons do ---------- */
+{const a=renderEpEd;renderEpEd=function(){a();const b=$('#designEp');if(b&&!$('#askHint'))b.closest('.btns').insertAdjacentHTML('afterend',`<p class="askhint" id="askHint">두 버튼은 질문과 작품 정보를 복사하고 Claude 채팅을 열어요. 채팅 입력창에 <kbd>Ctrl+V</kbd>로 붙여 넣고 보내면 돼요. 버튼 없이 채팅에 바로 물어봐도 괜찮아요.</p>`)}}
+document.addEventListener('click',e=>{if(e.target.closest('[data-wdgo]')){e.stopPropagation();go('flow')}},true);
+
+/* ---------- characters by category ---------- */
+const BASE_ROLES=['주인공','조연','적대자','멘토'],EXTRA_ROLES=['친구','가족','연인·관심','라이벌'],RL={'주인공':'주연','적대자':'악역'};const rl=r=>RL[r]||r;
+function syncRoles(){const cus=(S.meta.charCats||[]).filter(x=>x&&![...BASE_ROLES,...EXTRA_ROLES,'기타'].includes(x));const known=[...BASE_ROLES,...EXTRA_ROLES,...cus,'기타'];const used=[...new Set(S.chars.map(c=>c.role).filter(r=>r&&!known.includes(r)))];ROLES.splice(0,ROLES.length,...BASE_ROLES,...EXTRA_ROLES,...cus,...used,'기타')}
+let chCat='all',ccForm=false;
+{const a=renderAll;renderAll=function(){if(S&&S.meta)syncRoles();a()}}
+{const a=renderLists;renderLists=function(){a();const L=$('#chList');if(!L)return;syncRoles();const cats=ROLES.filter(r=>S.chars.some(c=>c.role===r));if(chCat!=='all'&&!cats.includes(chCat))chCat='all';const cus=(S.meta.charCats||[]);
+ const row=c=>{const st=charStats(c);return `<button class="row glass" type="button" data-c="${c.id}" aria-current="${c.id===sel.c}"><span class="nb" style="background:${esc(c.color)}"></span><span class="nm">${esc(c.name)||'(이름 없음)'}</span><span class="chip">${esc(rl(c.role))}</span><span class="meta">${st.idx.length?`처음 ${st.idx[0]+1}${unitN()} · ${st.idx.length}번 등장${st.gap>=thr().gap?` · <b style="color:#d9578f">${st.gap}${unitN()} 공백</b>`:''}`:'아직 등장 없음'}</span></button>`};
+ L.innerHTML=`<div class="ccats"><button type="button" data-ccat="all" aria-pressed="${chCat==='all'}">전체 <em>${S.chars.length}</em></button>${cats.map(r=>`<button type="button" data-ccat="${esc(r)}" aria-pressed="${chCat===r}">${esc(rl(r))} <em>${S.chars.filter(c=>c.role===r).length}</em></button>`).join('')}<button type="button" class="ccadd" data-ccadd>＋ 카테고리</button></div>
+ ${ccForm?`<form class="ccform" id="ccForm"><input id="ccIn" maxlength="14" placeholder="예: 조력자, 과거 인물, 왕실"><button class="btn sm pri" type="submit">추가</button>${cus.length?`<div class="cclist">${cus.map(x=>`<span>${esc(x)}${S.chars.some(c=>c.role===x)?'':`<button type="button" data-ccdel="${esc(x)}" aria-label="삭제">×</button>`}</span>`).join('')}</div>`:''}<p class="note">추가한 카테고리는 인물 프로필의 Role에서 고를 수 있어요.</p></form>`:''}
+ ${(chCat==='all'?cats:[chCat]).map(r=>`<p class="cgh">${esc(rl(r))}</p>${S.chars.filter(c=>c.role===r).map(row).join('')}`).join('')||'<p class="empty">인물을 추가해 보세요.</p>'}`;
+ const f=$('#ccForm');if(f){f.onsubmit=ev=>{ev.preventDefault();const v=$('#ccIn').value.trim().slice(0,14);if(!v)return;if(ROLES.includes(v)){toast('이미 있는 카테고리예요');return}mark(true);S.meta.charCats=[...(S.meta.charCats||[]),v];commit({noLists:true});syncRoles();renderLists();if(sel.c)renderChEd();toast(`'${v}' 카테고리를 만들었어요`)};setTimeout(()=>$('#ccIn')?.focus(),0)}}}
+$('#chList').addEventListener('click',e=>{const c=e.target.closest('[data-ccat]');if(c){e.stopPropagation();chCat=c.dataset.ccat;renderLists();return}if(e.target.closest('[data-ccadd]')){e.stopPropagation();ccForm=!ccForm;renderLists();return}
+ const d=e.target.closest('[data-ccdel]');if(d){e.stopPropagation();mark(true);S.meta.charCats=(S.meta.charCats||[]).filter(x=>x!==d.dataset.ccdel);commit({noLists:true});syncRoles();renderLists()}},true);
+{const a=renderChEd;renderChEd=function(){syncRoles();a();const s=$('#ch-role');if(s)[...s.options].forEach(o=>o.textContent=rl(o.value))}}
+
+/* ---------- timeline as its own page ---------- */
+let tlSel=-1,tlPend=false;
+function renderTimeline(){const box=$('#tlBody');if(!box)return;const V=S.events,U2=unitN();
+ const strip=V.length?`<div class="tlmap"><div class="tlrail"></div>${V.map((v,i)=>`<button type="button" class="tld${i===tlSel?' on':''}" data-tli="${i}"><i></i><b>${esc((v.when||'').slice(0,14))||'언제?'}</b><span>${esc((v.title||'').slice(0,22))||'(제목 없음)'}</span></button>`).join('')}</div>`:'';
+ const eo=cur=>opt('','관련 '+U2+' 없음',cur||'')+S.eps.map((e,i)=>opt(e.id,`${i+1}${U2} ${e.title||''}`.slice(0,28),cur||'')).join('');
+ box.innerHTML=`${strip}<div class="tllist">${V.map((v,i)=>`<div class="tlc${i===tlSel?' on':''}" data-tl="${i}" id="tl_${esc(v.id)}"><div class="tlh"><span class="tln">${i+1}</span><input class="tlw" data-tf="when" value="${esc(v.when||'')}" placeholder="언제 · 예: 8년 전 가을"><input class="tlt" data-tf="title" value="${esc(v.title||'')}" placeholder="무슨 일이 있었나요"><button class="x" type="button" data-tlmv="-1" ${i?'':'disabled'} aria-label="위로">↑</button><button class="x" type="button" data-tlmv="1" ${i<V.length-1?'':'disabled'} aria-label="아래로">↓</button><button class="x" type="button" data-tldel aria-label="삭제">×</button></div>
+  <textarea data-tf="desc" rows="2" placeholder="내용과 숨은 진실 · 독자는 언제 알게 되나요">${esc(v.desc||'')}</textarea>
+  <div class="tlm"><div class="chips">${S.chars.map(c=>`<button type="button" data-tch="${c.id}" aria-pressed="${(v.chars||[]).includes(c.id)}"><span class="dotg" style="background:${esc(c.color)}"></span>${esc(c.name)}</button>`).join('')}</div><select data-tf="ch" aria-label="관련 ${U2}">${eo(v.ch)}</select></div>
+  <button type="button" class="tladd" data-tladd="${i+1}">＋ 이 다음에 사건 넣기</button></div>`).join('')||`<div class="card aiempty big"><b>작중 연표를 시간 순서대로 쌓아요</b><p>이야기 전의 과거, 숨겨진 사건, 본편의 큰 사건을 일어난 순서대로 적어 두면 비밀이 언제 드러나야 하는지, 나이와 날짜가 맞는지 헷갈리지 않아요.</p></div>`}</div>`}
+$('#nav [data-v="world"]').insertAdjacentHTML('afterend',`<button data-v="timeline" type="button"><svg viewBox="0 0 24 24"><path d="M3 12h18"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 7v3M12 14v3M18 7v3"/></svg>Timeline<span class="k">연표</span></button>`);
+$('#v-world').insertAdjacentHTML('afterend',`<section class="view" id="v-timeline"><div class="vh"><div><h1>Timeline · 연표</h1><p>작중에서 일어난 일을 시간 순서대로 쌓아요. 위 지도에서 흐름을, 아래에서 내용을 봐요.</p></div><button class="btn pri" type="button" id="tlAdd">＋ 사건 추가</button></div><div class="scroll" id="tlBody"></div></section>`);
+VIEWS.push('timeline');VIEW_T.timeline='Timeline';
+{const a=renderView;renderView=function(){a();if(view==='timeline')renderTimeline()}}
+$('#tlAdd').addEventListener('click',()=>{mark(true);S.events.push({id:nid('v'),when:'',title:'',desc:'',chars:[]});tlSel=S.events.length-1;commit({noLists:true});renderTimeline();requestAnimationFrame(()=>{const c=document.querySelectorAll('.tlc')[tlSel];c?.scrollIntoView({block:'center'});c?.querySelector('.tlw')?.focus()})});
+{const tb=$('#tlBody');
+ tb.addEventListener('input',e=>{const t=e.target,f=t.dataset.tf;if(!f)return;const i=+t.closest('[data-tl]').dataset.tl,v=S.events[i];if(!v)return;if(!tlPend){mark(true);tlPend=true}v[f]=t.value;commit({noLists:true});if(f==='when'||f==='title'){const d=document.querySelector(`.tld[data-tli="${i}"]`);if(d){d.querySelector('b').textContent=(v.when||'').slice(0,14)||'언제?';d.querySelector('span').textContent=(v.title||'').slice(0,22)||'(제목 없음)'}}});
+ tb.addEventListener('change',()=>{tlPend=false});
+ tb.addEventListener('click',e=>{const d=e.target.closest('[data-tli]');if(d){tlSel=+d.dataset.tli;renderTimeline();document.querySelectorAll('.tlc')[tlSel]?.scrollIntoView({block:'center',behavior:'smooth'});return}
+  const card=e.target.closest('[data-tl]');if(!card)return;const i=+card.dataset.tl,v=S.events[i];if(!v)return;
+  const ch=e.target.closest('[data-tch]');if(ch){mark(true);const id=ch.dataset.tch;v.chars=(v.chars||[]).includes(id)?v.chars.filter(x=>x!==id):[...(v.chars||[]),id];commit({noLists:true});ch.setAttribute('aria-pressed',v.chars.includes(id));return}
+  const mv=e.target.closest('[data-tlmv]');if(mv){const j=i+ +mv.dataset.tlmv;if(j<0||j>=S.events.length)return;mark(true);[S.events[i],S.events[j]]=[S.events[j],S.events[i]];tlSel=j;commit({noLists:true});renderTimeline();return}
+  if(e.target.closest('[data-tldel]')){mark(true);S.events.splice(i,1);tlSel=-1;commit({noLists:true});renderTimeline();toast('삭제했어요 · Undo로 되돌릴 수 있어요');return}
+  const ad=e.target.closest('[data-tladd]');if(ad){mark(true);const k=+ad.dataset.tladd;S.events.splice(k,0,{id:nid('v'),when:'',title:'',desc:'',chars:[]});tlSel=k;commit({noLists:true});renderTimeline();requestAnimationFrame(()=>document.querySelectorAll('.tlc')[k]?.querySelector('.tlw')?.focus());return}
+  if(!e.target.closest('input,textarea,select,button')){tlSel=i;document.querySelectorAll('.tld').forEach((x,k)=>x.classList.toggle('on',k===i));document.querySelectorAll('.tlc').forEach((x,k)=>x.classList.toggle('on',k===i))}})}
+/* World no longer carries its own timeline tab */
+{const a=renderWorld;renderWorld=function(){if(wTab==='time')wTab='story';a();document.querySelectorAll('#wTabs [data-wt="time"],#wList [data-wt="time"]').forEach(b=>b.remove())}}
+
+/* ---------- manuscript: fold the summary ---------- */
+{const vh=$('#v-serial .vh');if(vh){vh.insertAdjacentHTML('beforeend','<button class="btn sm" type="button" id="msCol"></button>');const set=()=>{document.documentElement.classList.toggle('mscol',!!LIB.msCol);$('#msCol').textContent=LIB.msCol?'요약 펼치기 ▾':'요약 접기 ▴'};set();$('#msCol').onclick=()=>{LIB.msCol=!LIB.msCol;saveLib();set()}}}
+
+/* ---------- home ---------- */
+function renderHome(){const box=$('#homeBody');if(!box)return;const has=hasBook(),m=has?S.meta:{},us=has&&mk()==='us',U2=has?unitN():'';
+ const n=has?S.eps.length:0,tg=+m.target||0,w=has?S.eps.reduce((a,e)=>a+(+e.words||0),0):0,last=has?S.eps[n-1]:null;
+ const others=LIB.books.filter(b=>b.id!==LIB.cur||!has).sort((a,b)=>(b.updated||0)-(a.updated||0)).slice(0,4);
+ const tile=(k,ic,t,d)=>`<button type="button" class="htile" data-home="${k}"><span class="hic">${ic}</span><b>${t}</b><span>${d}</span></button>`;
+ box.innerHTML=`<div class="hwrap"><div class="hhero"><span class="horb">${HOUSE}</span><div><h1>Novel Atelier</h1><p>계획은 짧게, 원고는 편하게, 분석은 Claude에게.</p></div></div>
+ ${has?`<div class="hcur"><div class="hct"><p class="sec">지금 쓰는 작품</p><h2>${esc(m.title||'제목 없는 소설')}</h2><span>${us?'🇺🇸 US book':'🇰🇷 한국 연재'}${m.genre?' · '+esc(m.genre):''}${STRUCT[m.structure]?' · '+esc(STRUCT[m.structure].n):''}</span></div>
+  <div class="hstat"><div><b>${n}<small>/${tg||'—'}</small></b><span>${U2}</span></div><div><b>${w?w.toLocaleString():'—'}</b><span>${us?'words':'자'}</span></div><div><b>${paperOf(w,us)?.pg||'—'}<small>쪽</small></b><span>실물책 환산</span></div><div><b>${S.ai?A6D(S.ai.at).replace(/\s오[전후].*/,''):'—'}</b><span>마지막 분석</span></div></div>
+  <span class="tube" style="--p:${tg?Math.min(100,Math.round(n/tg*100)):0}%"><i></i></span>
+  <div class="btns"><button class="btn pri" type="button" data-home="write">${last?`이어 쓰기 · ${n}${U2} ${esc((last.title||'').slice(0,18))}`:`첫 ${U2} 만들기`}</button><button class="btn" type="button" data-home="big">큰 그림 보기</button><button class="btn ai" type="button" data-na="send">Claude에게 보내기</button></div></div>`:`<div class="hcur empty"><h2>첫 소설을 시작해 볼까요?</h2><p>제목부터 시장, 장르, 분량, 전개 방식까지 하나씩 같이 정해요.</p><div class="btns"><button class="btn pri" type="button" data-home="new">＋ 새로운 소설 쓰기</button></div></div>`}
+ <div class="hgrid">${tile('new','＋','새로운 소설 쓰기','제목부터 같이 설계해요')}${tile('library','▦','My novels',`${LIB.books.length}편 · 저장과 백업`)}${tile('guide','?','사용법','쓰기 → 보내기 → 반영하기')}${tile('backup','⟳','백업',LIB.folderName?`폴더 「${esc(LIB.folderName)}」 연결됨`:'백업 폴더를 연결해 두세요')}</div>
+ ${others.length?`<div class="hrec"><p class="sec">다른 작품</p>${others.map(b=>`<button type="button" class="hbk" data-hbo="${b.id}"><b>${esc(b.title||'제목 없는 소설')}</b><span>${b.eps}${b.market==='us'?'챕터':'화'} · ${ago2(b.updated)}</span></button>`).join('')}</div>`:''}</div>`}
+$('#nav [data-v="library"]').insertAdjacentHTML('beforebegin',`<button data-v="home" type="button" class="navhome"><svg viewBox="0 0 24 24"><path d="M3.5 10.6 12 3.8l8.5 6.8"/><path d="M5.8 9v10.2c0 .5.4.8.8.8H10v-5.2h4V20h3.4c.4 0 .8-.3.8-.8V9"/></svg>Home<span class="k">홈</span></button>`);
+$('#v-library').insertAdjacentHTML('beforebegin',`<section class="view" id="v-home"><div class="scroll" id="homeBody"></div></section>`);
+VIEWS.push('home');VIEW_T.home='Home';
+{const a=renderView;renderView=function(){a();if(view==='home')renderHome()}}
+$('.brand').addEventListener('click',e=>{if(e.target.closest('#navC'))return;go('home')});
+$('#homeBody').addEventListener('click',e=>{const b=e.target.closest('[data-home],[data-hbo]');if(!b)return;if(b.dataset.hbo){openBook(b.dataset.hbo);return}const k=b.dataset.home;
+ if(k==='new')openSetup(true);else if(k==='library'||k==='backup')go('library');else if(k==='guide')go('guide');else if(k==='big')go('big');
+ else if(k==='write'){const l=S.eps[S.eps.length-1];if(l)revealEp(S.eps.length-1,'plan');else{go('episodes');$('#addEp')?.click()}}});
+
+/* ---------- Google Drive backup folder: newest Claude analysis comes back by itself ---------- */
+{const a=applyAIObj;applyAIObj=function(o,src){a(o);if(S.ai){S.ai.src=src||null;S.ai.srcTs=src?src.ts:Date.now();commit({noLists:true})}}}
+let aiChkBusy=false;
+async function folderCheckAI(){if(aiChkBusy||!FOLDER||folderNeeds||!hasBook())return;aiChkBusy=true;
+ try{if(!(await folderOk(false)))return;const c=[];for await(const [name,h] of FOLDER.entries()){if(h.kind!=='file'||!/\.json$/i.test(name)||/분석요청|_latest\.json$/i.test(name)||!/(Claude분석|analysis)/i.test(name))continue;const f=await h.getFile();c.push({name,f})}
+  c.sort((x,y)=>y.f.lastModified-x.f.lastModified);
+  for(const x of c.slice(0,12)){if(x.f.lastModified<=(S.ai?.srcTs||0))break;let o;try{o=JSON.parse(await x.f.text())}catch{continue}
+   if(o?.kind!=='novel-atelier-analysis')continue;if(o.bookId?o.bookId!==LIB.cur:String(o.bookTitle||'').trim()!==String(S.meta.title||'').trim())continue;
+   applyAIObj(o,{name:x.name,ts:x.f.lastModified});toast('백업 폴더에서 Claude의 새 분석을 찾아 반영했어요 ✦ (Undo로 되돌릴 수 있어요)');break}}
+ catch{}finally{aiChkBusy=false}}
+setTimeout(folderCheckAI,4000);setInterval(folderCheckAI,60000);addEventListener('focus',()=>setTimeout(folderCheckAI,500));
+
+/* guide: the Drive way + asking Claude directly */
+{const a=renderGuide;renderGuide=function(){a();const box=$('#guideBody .gwrap');if(!box)return;const safe=box.querySelector('.gsafe');const U2=hasBook()?unitN():'챕터';
+ safe.insertAdjacentHTML('beforebegin',`<section class="gstep gdrive"><div class="gnum">★</div><div class="gbody"><h2>더 쉬운 방법 · Google Drive 백업 폴더</h2><p class="glead">한 번만 연결해 두면 2단계와 3단계가 거의 자동이 돼요. 파일을 올리거나 내려받지 않고 채팅에 <b>“분석해 줘”</b>라고만 하면 돼요.</p>
+  <h3>처음 한 번 연결하기 (PC의 Chrome 또는 Edge)</h3><ol class="gl"><li>PC에 <b>Google Drive 데스크톱 앱</b>을 설치하고 Claude와 연결된 구글 계정으로 로그인해요. 탐색기(Mac은 Finder)에 Google Drive가 생겨요.</li><li>이 사이트의 <b>My novels</b> → <b>Data safety</b>에서 ${'<span class="gbtn">백업 폴더 연결</span>'}을 눌러요.</li><li>Google Drive → 내 드라이브 → <b>Novel Atelier 백업</b> 폴더를 고르고, 브라우저가 물어보면 <b>파일 수정 허용</b>을 눌러요.</li></ol>
+  <h3>그다음부터</h3><ol class="gl"><li>평소처럼 써요. 사이트가 1분마다 그 폴더에 <code>제목_latest.json</code>(최신본)과 날짜별 사본을 저장해요.</li><li>분석받고 싶을 때 Claude 프로젝트 채팅에 <b>“분석해 줘”</b>라고만 보내요. Claude가 폴더의 최신본을 읽어요.</li><li>Claude가 같은 폴더에 <code>제목_Claude분석_날짜.json</code>을 넣어 두면, 사이트가 열려 있을 때 1분 안에 알아서 반영하고 알려 줘요.</li></ol>
+  <p class="gtip">브라우저를 껐다 켜면 보안 때문에 폴더 권한이 풀릴 수 있어요. My novels에 <b>다시 연결</b> 버튼이 보이면 한 번 눌러 주세요. 사이트를 닫아 둔 사이에 도착한 분석은 다음에 열 때 반영돼요.</p></div></section>
+  <section class="gstep"><div class="gnum">✦</div><div class="gbody"><h2>Claude에게 바로 묻기</h2><ol class="gl"><li>${U2} 창의 <span class="gbtn ai">✦ Claude와 상의</span>나 <span class="gbtn">✦ 이 ${U2} 설계 부탁</span>, 위쪽의 <span class="gbtn ai">✦ Design next ${U2==='화'?'episode':'chapter'}</span>를 누르면 질문과 작품 정보가 복사되고 Claude 채팅이 열려요.</li><li>채팅 입력창에 <kbd>Ctrl+V</kbd>(Mac은 <kbd>⌘+V</kbd>)로 붙여 넣고 보내요. 버튼이 Claude가 알아야 할 작품 구조를 같이 담아 줘요.</li><li>버튼 없이 채팅에 바로 물어봐도 돼요. 백업 폴더를 연결해 두었다면 Claude가 최신본을 읽고 답해요.</li></ol></div></section>`)}}
+/* My novels: name the Drive folder */
+{const a=renderLibrary;renderLibrary=function(){a();const p=[...document.querySelectorAll('#libBody .libside *')].find(x=>x.childElementCount===0&&/Google Drive/.test(x.textContent||''));if(p&&!p.dataset.na7){p.dataset.na7=1;p.insertAdjacentHTML('beforeend',' Claude 분석을 자동으로 받으려면 <b>Google Drive → 내 드라이브 → Novel Atelier 백업</b> 폴더를 골라 주세요.')}}}
+
+Object.assign(window.NA||{},{renderHome,renderTimeline,folderCheckAI,get chCat(){return chCat}});
 
 $('#ask').value=draft;
 renderAll();
