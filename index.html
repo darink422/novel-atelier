@@ -1498,6 +1498,20 @@ html.mscol #serStats{display:none!important}
 .bcell.done{background:var(--c);color:#fff;cursor:pointer}
 .bcell.done:hover{filter:brightness(1.08);outline:2px solid color-mix(in srgb,var(--c) 40%,transparent)}
 .ccs.big{display:flex;flex-wrap:wrap;gap:4px}
+/* quiet home */
+#v-home{padding:0!important}
+#v-home .scroll{padding:0!important;height:100%}
+.hq{position:relative;height:100%;min-height:calc(100vh - 0px);display:grid;place-items:center;overflow:hidden;background:linear-gradient(150deg,#f4f1fd 0%,#e6defc 45%,#cdbff8 100%)}
+.hq::before,.hq::after{content:"";position:absolute;border-radius:50%;filter:blur(2px)}
+.hq::before{width:58vmax;height:58vmax;right:-18vmax;top:-22vmax;background:radial-gradient(circle,rgba(139,119,240,.30),rgba(139,119,240,0) 68%)}
+.hq::after{width:44vmax;height:44vmax;left:-14vmax;bottom:-20vmax;background:radial-gradient(circle,rgba(169,150,246,.26),rgba(169,150,246,0) 70%)}
+.hqc{position:relative;z-index:1;display:grid;justify-items:center;gap:10px;text-align:center}
+.hqo{width:64px;height:64px;border-radius:20px;background:#8b77f0;display:grid;place-items:center;box-shadow:0 10px 30px rgba(139,119,240,.25)}
+.hqo svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hqc h1{margin:8px 0 0;font-family:'Newsreader','Hahmlet',serif;font-size:44px;font-weight:500;letter-spacing:-.015em;color:#3b2f7a}
+.hqc p{margin:0;font-size:14px;letter-spacing:.24em;color:#7d6fc4}
+@media (prefers-color-scheme:dark){.hq{background:linear-gradient(150deg,#16141f,#211c36 55%,#2c2350)}.hqc h1{color:#e9e4ff}.hqc p{color:#b4a8f0}}
+html.vhome #naFab{display:none!important}
 </style>
 </head>
 <body>
@@ -2999,7 +3013,7 @@ if(!localStorage.getItem(LIBK)){try{const l=JSON.parse(localStorage.getItem(LS)|
 if(LIB.cur&&!LIB.books.some(b=>b.id===LIB.cur))LIB.cur=null;
 {const r=LIB.cur?readLS(LIB.cur):null;if(r){S=normalize(r.S);isSample=false}else{S=normalize(blankStory());isSample=true}}
 const hasBook=()=>!!LIB.cur&&!isSample;
-view='library';if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+view='home';if(location.hash)history.replaceState(null,'',location.pathname+location.search);
 /* recover from the IndexedDB copy if it is newer or the browser copy is gone */
 (async()=>{const st=await naGet('kv','lib');if(st?.v&&Array.isArray(st.v.books)){let add=0;for(const b of st.v.books)if(!LIB.books.some(x=>x.id===b.id)&&!LIB.trash.some(x=>x.id===b.id)){LIB.books.push(b);add++}if(add){saveLib();toast(`보관된 사본에서 작품 ${add}개를 되찾았어요`);renderLibrary()}}
  for(const b of LIB.books){const a=readLS(b.id),c=await naGet('books',b.id);if(!a&&c){try{localStorage.setItem(BKP+b.id,JSON.stringify({ts:c.ts,S:c.S}))}catch{}}}
@@ -3783,6 +3797,16 @@ setTimeout(folderCheckAI,4000);setInterval(folderCheckAI,60000);addEventListener
 {const a=renderLibrary;renderLibrary=function(){a();const p=[...document.querySelectorAll('#libBody .libside *')].find(x=>x.childElementCount===0&&/Google Drive/.test(x.textContent||''));if(p&&!p.dataset.na7){p.dataset.na7=1;p.insertAdjacentHTML('beforeend',' Claude 분석을 자동으로 받으려면 <b>Google Drive → 내 드라이브 → Novel Atelier 백업</b> 폴더를 골라 주세요.')}}}
 
 Object.assign(window.NA||{},{renderHome,renderTimeline,folderCheckAI,get chCat(){return chCat}});
+
+/* ===================== v11.1 · quiet home, no book name until one is picked ===================== */
+let naPicked=false;
+const NOBOOK_VIEWS=['home','library','guide'];
+{const a=renderCurBook;renderCurBook=function(){a();const c=$('#curBook');if(c)c.style.display=naPicked?'':'none'}}
+{const a=go;go=function(v){if(!NOBOOK_VIEWS.includes(v)&&hasBook())naPicked=true;a(v);renderCurBook()}}
+{const a=openBook;openBook=function(id){naPicked=true;return a(id)}}
+{const a=createBook;createBook=function(m){naPicked=true;return a(m)}}
+renderHome=function(){const box=$('#homeBody');if(!box)return;box.innerHTML=`<div class="hq"><div class="hqc"><span class="hqo">${HOUSE}</span><h1>Novel Atelier</h1><p>장편소설 작업실</p></div></div>`};
+{const a=renderView;renderView=function(){a();document.documentElement.classList.toggle('vhome',view==='home')}}
 
 $('#ask').value=draft;
 renderAll();
