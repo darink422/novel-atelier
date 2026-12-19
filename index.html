@@ -972,7 +972,22 @@ select.cell:focus{background:var(--surface)!important;box-shadow:0 0 0 1px var(-
 
 
 /* full-bleed website frame: fills the browser, no floating card */
-html:not(.phone) #stage{left:0;top:var(--st,0px);width:var(--sw,100vw);height:var(--sh,100vh);transform:scale(var(--s,1));transform-origin:0 0}
+html:not(.phone) body{overflow:auto;height:auto;min-height:100vh}
+html:not(.phone) #stage{position:relative;left:auto;top:auto;transform:none;width:100%;height:100vh;min-width:1024px;min-height:620px}
+.tile small,.tile span,.nav button,.chip,.btn{overflow-wrap:normal}
+@media (max-width:1560px){html:not(.phone) .window{grid-template-columns:224px minmax(0,1fr) 336px}
+ html:not(.phone) .c-work,html:not(.phone) .c-stats,html:not(.phone) .c-flow,html:not(.phone) .c-bak{grid-column:1/13}
+ html:not(.phone) .stats{grid-template-columns:repeat(4,minmax(0,1fr));height:auto}
+ html:not(.phone) .work2{grid-template-columns:290px minmax(0,1fr)}}
+@media (max-width:1280px){html:not(.phone) .window{grid-template-columns:208px minmax(0,1fr) 300px}
+ html:not(.phone) .work2{grid-template-columns:250px minmax(0,1fr)}
+ html:not(.phone) .view{padding:26px 20px 0}
+ html:not(.phone) .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html:not(.phone) .brand b{font-size:19px}
+ html:not(.phone) .tile b{font-size:27px}}
+.brand b,.tile b{white-space:nowrap}
+.vh{flex-wrap:wrap}
+@media (max-height:820px){html:not(.phone) .rail .hello{display:none}}
 .window{height:100%!important;margin:0!important;border-radius:0!important;box-shadow:none!important}
 html{background:var(--surface)!important}
 </style>
@@ -1792,7 +1807,7 @@ $('#stopB').addEventListener('click',()=>ctrl?.abort());
 $('#clrB').addEventListener('click',()=>{chat=[];saveChat();renderChat()});
 
 /* ---------- scale the 1600x900 canvas to the screen ---------- */
-{const fit=()=>{const w=innerWidth,h=innerHeight;let s=Math.min(1,w/1280);if(h/s<720)s=h/720;let W=w/s,H=h/s;if(H>W*.8)H=W*.8;const r=document.documentElement.style;r.setProperty('--s',String(Math.max(.1,s)));r.setProperty('--sw',W+'px');r.setProperty('--sh',H+'px');r.setProperty('--st',Math.max(0,(h-H*s)/2)+'px')};fit();addEventListener('resize',fit);addEventListener('orientationchange',fit)}
+/* PC mode is a normal responsive page: no scale-to-fit, browser zoom works */
 /* ---------- light follows the pointer across glass ---------- */
 {let raf=0,last=null;const SEL='.glass,.iri,.btn,.row,.nav button[aria-current=page],.seg button[aria-pressed=true]';
  if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)addEventListener('pointermove',ev=>{last=ev;if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const t=last.target.closest?.(SEL);if(!t)return;const r=t.getBoundingClientRect();
