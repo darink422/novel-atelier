@@ -970,6 +970,11 @@ select.cell:focus{background:var(--surface)!important;box-shadow:0 0 0 1px var(-
 .hello>.orb,.hello .orb{background:transparent!important;width:auto;height:auto;justify-content:start;margin-bottom:8px}
 .nb[style]{box-shadow:inset 0 0 0 1px rgba(0,0,0,.04)!important}
 
+
+/* full-bleed website frame: fills the browser, no floating card */
+html:not(.phone) #stage{left:0;top:var(--st,0px);width:var(--sw,100vw);height:var(--sh,100vh);transform:scale(var(--s,1));transform-origin:0 0}
+.window{height:100%!important;margin:0!important;border-radius:0!important;box-shadow:none!important}
+html{background:var(--surface)!important}
 </style>
 <style id="site">#naKey{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:16px;background:light-dark(rgba(30,24,60,.22),rgba(0,0,0,.55))}
 #naKey[hidden]{display:none}
@@ -1787,7 +1792,7 @@ $('#stopB').addEventListener('click',()=>ctrl?.abort());
 $('#clrB').addEventListener('click',()=>{chat=[];saveChat();renderChat()});
 
 /* ---------- scale the 1600x900 canvas to the screen ---------- */
-{const fit=()=>{const s=Math.min(innerWidth/1600,innerHeight/900);document.documentElement.style.setProperty('--s',String(Math.max(.1,s)))};fit();addEventListener('resize',fit);addEventListener('orientationchange',fit)}
+{const fit=()=>{const w=innerWidth,h=innerHeight;let s=Math.min(1,w/1280);if(h/s<720)s=h/720;let W=w/s,H=h/s;if(H>W*.8)H=W*.8;const r=document.documentElement.style;r.setProperty('--s',String(Math.max(.1,s)));r.setProperty('--sw',W+'px');r.setProperty('--sh',H+'px');r.setProperty('--st',Math.max(0,(h-H*s)/2)+'px')};fit();addEventListener('resize',fit);addEventListener('orientationchange',fit)}
 /* ---------- light follows the pointer across glass ---------- */
 {let raf=0,last=null;const SEL='.glass,.iri,.btn,.row,.nav button[aria-current=page],.seg button[aria-pressed=true]';
  if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)addEventListener('pointermove',ev=>{last=ev;if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const t=last.target.closest?.(SEL);if(!t)return;const r=t.getBoundingClientRect();
@@ -2086,7 +2091,7 @@ addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()===
 
 /* ---------- PC / Phone mode ---------- */
 const MODE_K='novel-atelier-mode';
-let uiMode='pc';try{uiMode=localStorage.getItem(MODE_K)==='phone'?'phone':'pc'}catch{}
+let uiMode='pc';try{const v=localStorage.getItem(MODE_K);uiMode=v==='phone'||(!v&&innerWidth<760)?'phone':'pc'}catch{}
 function applyMode(){document.documentElement.classList.toggle('phone',uiMode==='phone');document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===uiMode));
  let vp=document.querySelector('meta[name=viewport]');if(vp)vp.content=uiMode==='phone'?'width=device-width,initial-scale=1,viewport-fit=cover':'width=device-width,initial-scale=1';
  $('.side').classList.remove('open');$('#scrim').hidden=true;renderPbar();if(view==='overview')requestAnimationFrame(renderMap)}
