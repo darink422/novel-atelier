@@ -1,66 +1,19 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<script>/* Novel Atelier · website build: stands in for claude.ai capabilities.
-   Storage = this browser (localStorage/IndexedDB). Claude advisor = the writer's own Anthropic API key, sent only to api.anthropic.com. */
-(function(){
-if(window.claude)return;
-const KEY='na-api-key',MOD='na-api-model';
-const MODELS={sonnet:'claude-sonnet-5-5',opus:'claude-opus-5-5',haiku:'claude-haiku-5-5'};
-const getKey=()=>localStorage.getItem(KEY)||'';
-const model=()=>MODELS[localStorage.getItem(MOD)]||MODELS.sonnet;
-function err(code,text,name){const e=new Error(text||code);e.code=code;if(text)e.text=text;if(name)e.name=name;return e}
-async function call(messages,{signal,max=4096,onText}={}){
- const key=getKey();if(!key){openKey();throw err('no_key','Claude 조언을 쓰려면 왼쪽 아래 "Claude 키"에서 Anthropic API 키를 넣어 주세요.')}
- let r;try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal,headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-  body:JSON.stringify({model:model(),max_tokens:max,stream:true,messages})})}
- catch(e){if(e.name==='AbortError')throw err('aborted','', 'AbortError');throw err('network','인터넷 연결을 확인해 주세요.')}
- if(!r.ok){let m='';try{m=(await r.json()).error?.message||''}catch{}
-  if(r.status===401)throw err('bad_key','API 키가 맞지 않아요. "Claude 키"에서 다시 넣어 주세요.');
-  if(r.status===429)throw err('rate_limited',m);
-  if(r.status===400&&/credit/i.test(m))throw err('credit','Anthropic 계정의 크레딧이 부족해요. console.anthropic.com에서 충전해 주세요.');
-  throw err('api',m||('오류 '+r.status))}
- const rd=r.body.getReader(),dec=new TextDecoder();let buf='',text='',stop='';
- try{for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
-  while((i=buf.indexOf('\n\n'))>=0){const chunk=buf.slice(0,i);buf=buf.slice(i+2);const line=chunk.split('\n').find(l=>l.startsWith('data:'));if(!line)continue;
-   let d;try{d=JSON.parse(line.slice(5))}catch{continue}
-   if(d.type==='content_block_delta'&&d.delta?.type==='text_delta'){text+=d.delta.text;onText?.({text})}
-   else if(d.type==='message_delta')stop=d.delta?.stop_reason||stop;
-   else if(d.type==='error')throw err('api',d.error?.message)}}}
- catch(e){if(e.name==='AbortError'||signal?.aborted)throw Object.assign(err('aborted',text,'AbortError'),{text});throw e.code?e:Object.assign(err('api',e.message),{text})}
- return {text,truncated:stop==='max_tokens'}}
-const sample=(msgs,o={})=>call(msgs,{signal:o.signal,onText:o.onText,max:8000});
-sample.json=async(prompt,o={})=>{const r=await call([{role:'user',content:prompt+'\n\n설명 없이 JSON만 출력해.'}],{signal:o.signal,max:16000});
- const t=r.text,s=t.indexOf('{'),a=t.indexOf('['),st=(s<0?a:a<0?s:Math.min(s,a)),en=Math.max(t.lastIndexOf('}'),t.lastIndexOf(']'));
- if(st<0||en<st)throw err('api','JSON을 받지 못했어요');return JSON.parse(t.slice(st,en+1))};
-async function save({filename,data}){const b=data instanceof Blob?data:new Blob([data]);const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}
-window.claude={site:true,use(n){if(n==='sample')return Promise.resolve(sample);if(n==='downloads')return Promise.resolve({save});return Promise.reject(err('unavailable'))}};
-try{navigator.storage?.persist?.()}catch{}
-/* key settings dialog */
-function openKey(){let m=document.getElementById('naKey');if(!m){m=document.createElement('div');m.id='naKey';m.innerHTML=`<div class="nak-box" role="dialog" aria-modal="true" aria-labelledby="nakT">
-<h3 id="nakT">Claude 연결</h3>
-<p>Claude 조언과 원고 가져오기는 본인의 <b>Anthropic API 키</b>로 작동해요. 키는 이 브라우저에만 저장되고 api.anthropic.com 말고는 어디에도 보내지 않아요. 사용한 만큼 Anthropic 계정에 요금이 나가요.</p>
-<label>API key<input id="nakK" type="password" autocomplete="off" placeholder="sk-ant-..."></label>
-<label>Model<select id="nakM"><option value="sonnet">Claude Sonnet 5.5 · 추천</option><option value="opus">Claude Opus 5.5 · 가장 깊이 있게</option><option value="haiku">Claude Haiku 5.5 · 가장 저렴</option></select></label>
-<p class="nak-s"><a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">키 만들기 (console.anthropic.com)</a></p>
-<div class="nak-b"><button type="button" class="btn" id="nakDel">키 지우기</button><span></span><button type="button" class="btn" id="nakX">닫기</button><button type="button" class="btn pri" id="nakS">저장</button></div></div>`;
- document.body.appendChild(m);
- m.addEventListener('click',e=>{if(e.target===m)m.hidden=true});
- m.querySelector('#nakX').onclick=()=>m.hidden=true;
- m.querySelector('#nakS').onclick=()=>{const v=m.querySelector('#nakK').value.trim();if(v)localStorage.setItem(KEY,v);localStorage.setItem(MOD,m.querySelector('#nakM').value);m.hidden=true;keyState()};
- m.querySelector('#nakDel').onclick=()=>{localStorage.removeItem(KEY);m.querySelector('#nakK').value='';keyState()};
- m.addEventListener('keydown',e=>{if(e.key==='Escape')m.hidden=true})}
- m.querySelector('#nakK').value=getKey();m.querySelector('#nakM').value=localStorage.getItem(MOD)||'sonnet';m.hidden=false;setTimeout(()=>m.querySelector('#nakK').focus(),30)}
-window.naOpenKey=openKey;
-function keyState(){const b=document.getElementById('naKeyB');if(b)b.textContent=getKey()?'Claude 키 ✓':'Claude 키';const s=document.getElementById('aiSt');if(s)s.textContent=getKey()?'':'API 키를 넣으면 쓸 수 있어요'}
-document.addEventListener('DOMContentLoaded',()=>{
- const r=document.querySelector('.sfoot .r')||document.querySelector('.sfoot');
- if(r){const b=document.createElement('button');b.type='button';b.id='naKeyB';b.className='btn sm';b.onclick=openKey;r.parentNode.insertBefore(b,r)}
- setTimeout(keyState,400)});
-})();
-</script>
 <meta charset="utf-8">
-<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#8b77f0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Novel Atelier">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Novel Atelier</title>
 <meta name="claude:search" content="Novel Atelier는 데스크톱용 장편소설 구성 작업실입니다. 연한 바이올렛의 심플한 작업 화면에 메뉴, 작업 화면, 항상 열린 Claude 조언 패널이 나란히 놓입니다. Overview, Episodes, Characters, Foreshadowing, Flow Check 화면에서 화 순서와 텐션·전개 속도, 인물 등장, 복선 심기와 회수를 정리하고, Claude가 쉬어갈 지점과 강약 조절을 조언합니다. 플롯 보드, 스토리보드, 소설 구성 도구.">
@@ -990,27 +943,236 @@ html:not(.phone) #stage{position:relative;left:auto;top:auto;transform:none;widt
 @media (max-height:820px){html:not(.phone) .rail .hello{display:none}}
 .window{height:100%!important;margin:0!important;border-radius:0!important;box-shadow:none!important}
 html{background:var(--surface)!important}
-</style>
-<style id="site">#naKey{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:16px;background:light-dark(rgba(30,24,60,.22),rgba(0,0,0,.55))}
-#naKey[hidden]{display:none}
-.nak-box{width:min(460px,100%);background:var(--surface);border-radius:18px;padding:24px 26px;box-shadow:0 0 0 1px var(--line),0 30px 70px -30px rgba(40,20,100,.35);display:grid;gap:12px}
-.nak-box h3{font-size:22px}
-.nak-box p{margin:0;font-size:13px;color:var(--ink2);line-height:1.7}
-.nak-box label{display:grid;gap:5px;font-size:12.5px;font-weight:600;color:var(--ink2)}
-.nak-box input{min-height:42px}
-.nak-s a{color:var(--vio2);font-weight:600}
-.nak-b{display:flex;gap:8px;align-items:center;margin-top:4px}.nak-b span{flex:1}
-#naKeyB{width:100%}
-.nak-box input{border:0;border-radius:10px;padding:8px 13px;font-size:14px;background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line2)}.nak-box input:focus{outline:none;box-shadow:0 0 0 1px var(--violet),0 0 0 4px rgba(139,119,240,.16)}
+/* ================= v9 site layout ================= */
+:root{--bg:light-dark(#f4f1fd,#16141f);--side:light-dark(#ece7fc,#1b1926);--surface:light-dark(#ffffff,#1f1d2a);--surface2:light-dark(#faf8ff,#1c1a26);--line:light-dark(#e6e0f6,#2e2b3b)}
+html,html:not(.phone) body,.window,.mainp{background:var(--bg)!important}
+html:not(.phone) .window{grid-template-columns:232px minmax(0,1fr)!important}
+html.navc:not(.phone) .window{grid-template-columns:68px minmax(0,1fr)!important}
+.side{background:var(--side)!important;border-right:1px solid var(--line);transition:padding .2s}
+.mainp{min-width:0}
+.view{padding:30px 34px 0!important}
+.dash{gap:20px!important;padding:4px 6px 40px 2px!important}
+
+/* brand + collapse */
+.brand{position:relative;padding-right:34px!important}
+.brand .orb{background:var(--violet)!important;color:#fff!important}
+.brand .orb::before{content:none!important}
+.brand .orb svg,.lockic svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#navC{position:absolute;right:0;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--mut);display:grid;place-items:center;cursor:pointer}
+#navC:hover{background:light-dark(#e2dbfa,#2a2638);color:var(--accent-ink)}
+#navC svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+html.navc #navC svg{transform:rotate(180deg)}
+html.navc .side{padding:22px 10px 16px!important}
+html.navc .brand{padding:0!important;justify-content:center}
+html.navc .brand>div,html.navc .navh,html.navc .nav .k,html.navc .nav .badge,html.navc .sfoot .r,html.navc .modeT,html.navc #curBook,html.navc .spill kbd{display:none!important}
+html.navc .spill{font-size:0;justify-content:center;padding:0}
+html.navc .nav button{font-size:0;justify-content:center;padding:0;gap:0}
+html.navc #navC{position:static;transform:none;margin:8px auto 0}
+html.navc .brand{flex-direction:column}
+
+/* current book chip */
+#curBook{display:grid;gap:1px;text-align:left;border:0;border-radius:10px;padding:9px 12px;background:var(--surface);box-shadow:0 0 0 1px var(--line);cursor:pointer;color:var(--ink)}
+#curBook small{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);font-weight:650}
+#curBook b{font-family:var(--serif);font-weight:560;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#curBook:hover{box-shadow:0 0 0 1px var(--lav)}
+.side{gap:14px!important}
+
+/* no book yet: only My page */
+html.nobook #curBook,html.nobook #nav button:not([data-v="library"]),html.nobook #nav .navh:not(:first-child),html.nobook #naFab{display:none!important}
+
+/* Claude corner button + sheet */
+#fab{display:none!important}
+#naFab{position:fixed;right:22px;bottom:22px;z-index:60;width:52px;height:52px;border-radius:50%;border:0;background:var(--violet);color:#fff;font-size:22px;cursor:pointer;box-shadow:0 10px 24px -8px rgba(100,70,220,.55),0 0 0 4px light-dark(rgba(255,255,255,.7),rgba(0,0,0,.2));display:grid;place-items:center;transition:transform .15s}
+#naFab:hover{transform:scale(1.06)}
+#naFab[aria-expanded=true]{background:var(--ink)}
+html.phone #naFab{display:none}
+html:not(.phone) .rail{position:fixed!important;right:22px;bottom:86px;top:auto;width:380px;max-height:min(640px,calc(100vh - 120px));z-index:59;display:none!important;border-radius:18px;border:0!important;background:var(--surface)!important;box-shadow:0 0 0 1px var(--line),0 30px 70px -24px rgba(50,30,120,.35)!important;padding:20px!important;gap:12px!important;overflow:auto}
+html:not(.phone) .rail.open{display:flex!important}
+.rail .rfoc{display:none!important}
+#log,#clrB,#stopB,#aiSt,.rail .hello{display:none!important}
+#askf{margin-top:0}
+.cl-how{font-size:12.5px;color:var(--ink2);background:var(--surface2);border-radius:12px;padding:12px 14px;box-shadow:0 0 0 1px var(--line)}
+.cl-how ol{margin:6px 0 10px;padding-left:18px;line-height:1.7}
+.cl-url{display:grid;gap:5px;font-size:11.5px;color:var(--mut);font-weight:600}
+.cl-url input{min-height:36px!important;font-size:12.5px!important}
+.rail .rhd .x{display:none!important}
+
+/* lock screen */
+#lockScr{position:fixed;inset:0;z-index:500;display:grid;place-items:center;background:var(--bg)}
+#lockScr[hidden]{display:none}
+html.locked #stage,html.locked #naFab{visibility:hidden}
+.lockbox{width:min(340px,90vw);display:grid;gap:12px;justify-items:center;text-align:center;background:var(--surface);padding:34px 30px;border-radius:20px;box-shadow:0 0 0 1px var(--line),0 30px 60px -30px rgba(60,40,140,.3)}
+.lockic{width:64px;height:64px;border-radius:18px;background:var(--violet);display:grid;place-items:center}
+.lockic svg{width:32px;height:32px}
+.lockbox h2{font-size:24px}.lockbox p{margin:0;font-size:13px;color:var(--ink2)}
+.lockbox input{width:100%;text-align:center;font-size:18px!important;letter-spacing:.2em}
+.lockbox .btn.pri{width:100%}
+.reccode{font:600 28px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.18em;text-align:center;background:var(--tint);color:var(--accent-ink);padding:14px;border-radius:12px}
+
+/* My page */
+.libgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start;padding:2px 4px 40px}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.bnew,.bcard{border-radius:16px;min-height:188px}
+.bnew{border:1.5px dashed light-dark(#cbbff5,#4a4266);background:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.03));display:grid;place-content:center;justify-items:center;gap:6px;padding:20px;cursor:pointer;color:var(--accent-ink);text-align:center}
+.bnew:hover{background:var(--surface);border-color:var(--violet)}
+.bnew span{width:44px;height:44px;border-radius:50%;background:var(--violet);color:#fff;display:grid;place-items:center;font-size:24px}
+.bnew b{font-family:var(--serif);font-size:19px;font-weight:560;color:var(--ink)}
+.bnew em{font-style:normal;font-size:12px;color:var(--mut)}
+.bcard{background:var(--surface);box-shadow:0 0 0 1px var(--line);display:flex;flex-direction:column;overflow:hidden}
+.bcard.cur{box-shadow:0 0 0 2px var(--violet)}
+.bopen{flex:1;border:0;background:none;text-align:left;padding:18px 18px 10px;display:grid;gap:7px;align-content:start;cursor:pointer;color:var(--ink)}
+.bopen>b{font-family:var(--serif);font-size:20px;font-weight:560;line-height:1.25;letter-spacing:-.01em}
+.btag{font-size:11.5px;color:var(--accent-ink);font-weight:600}
+.bmeta{font-size:12px;color:var(--mut)}
+.bact{display:flex;gap:6px;padding:0 14px 14px;justify-content:flex-end}
+.bact .btn{min-height:28px;font-size:11.5px;padding:2px 10px}
+.trash{margin-top:22px;font-size:13px}.trash summary{font-size:13px;font-weight:600;color:var(--mut)}
+.trow{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.trow span{flex:1}.trow em{font-style:normal;color:var(--mut);font-size:12px;margin-left:6px}
+.libside{display:grid;gap:16px}
+.lpanel{background:var(--surface);border-radius:16px;padding:18px 20px;box-shadow:0 0 0 1px var(--line)}
+.lpanel h2{font-size:18px;margin-bottom:10px}
+.safe{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:11px}
+.safe li{display:flex;gap:10px;font-size:12.5px;color:var(--ink2);line-height:1.55}
+.safe li b{display:block;color:var(--ink);font-size:13px}
+.safe i{width:8px;height:8px;border-radius:50%;flex:none;margin-top:6px;background:#ecc06a}.safe i.ok{background:#5fc49a}
+.lpanel .btns{gap:8px;margin:0 0 8px}
+.lpanel .note{font-size:12px;line-height:1.6;margin:6px 0 0}
+label.btn{cursor:pointer}
+
+/* setup coach */
+.mbox.coach{width:min(820px,100%)!important;max-height:86vh;padding:0!important;display:flex;flex-direction:column}
+.coach #su{display:flex;flex-direction:column;min-height:0}
+.chd{padding:24px 28px 14px;border-bottom:1px solid var(--line)}
+.chd h3{font-size:24px;margin-bottom:12px}
+.steps{list-style:none;margin:0;padding:0;display:flex;gap:6px}
+.steps li{flex:1}
+.steps button{width:100%;border:0;background:none;text-align:left;padding:6px 0 0;border-top:3px solid var(--line);font-size:12px;font-weight:600;color:var(--mut);cursor:pointer}
+.steps li.done button{border-color:var(--lav);color:var(--ink2)}.steps li.on button{border-color:var(--violet);color:var(--accent-ink)}
+.cbody{padding:20px 28px;overflow:auto;flex:1}
+.coach .btns.end{padding:14px 28px 20px;border-top:1px solid var(--line);margin:0}
+.tip{font-size:13px;color:var(--ink2);line-height:1.7;background:var(--surface2);border-radius:12px;padding:12px 14px;box-shadow:0 0 0 1px var(--line);margin:0 0 16px}
+.tip em{font-style:normal;color:var(--mut);font-size:12px}
+.lens,.structs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:18px}
+.lens button,.structs button{position:relative;text-align:left;border:0;border-radius:14px;padding:16px;background:var(--surface);box-shadow:0 0 0 1px var(--line2);display:grid;gap:5px;align-content:start;cursor:pointer;color:var(--ink)}
+.lens button:hover,.structs button:hover{box-shadow:0 0 0 1px var(--lav)}
+.lens button[aria-pressed=true],.structs button[aria-pressed=true]{background:var(--tint);box-shadow:0 0 0 2px var(--violet)}
+.lens b,.structs b{font-family:var(--serif);font-size:17px;font-weight:580}
+.structs b small{font-family:var(--sans);font-size:11.5px;color:var(--mut);font-weight:500;margin-left:4px}
+.lens strong{font-size:14px;color:var(--accent-ink);font-weight:650}
+.lens span,.structs span{font-size:12.5px;color:var(--ink2);line-height:1.6}
+.lens em,.structs em{font-style:normal;font-size:11.5px;color:var(--mut)}
+.structs .bt{display:block;width:100%;font-size:11px;color:var(--mut);line-height:1.5;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px}
+.rec{position:absolute;right:12px;top:12px;font-style:normal;font-size:10.5px;font-weight:700;color:#fff;background:var(--violet);padding:2px 8px;border-radius:99px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+
+/* overview book card */
+.c-work>:not(#ovInfo){display:none!important}
+.ovhd{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.btitle{font-size:30px;font-weight:540;margin-top:4px;line-height:1.2}
+.btitle em,.logl em,.fact em{font-style:normal;color:var(--mut);font-weight:400}
+.logl{margin:10px 0 16px;font-size:14px;line-height:1.7;color:var(--ink2)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+.fact{background:var(--surface);padding:10px 13px;display:grid;gap:2px}
+.fact span{font-size:11px;color:var(--mut);font-weight:600;letter-spacing:.02em}
+.fact b{font-size:13.5px;font-weight:600}
+.nowbeat{margin-top:14px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-size:13px;background:var(--tint);border-radius:10px;padding:10px 14px}
+.nowbeat span{font-size:11px;font-weight:700;color:var(--accent-ink);letter-spacing:.04em}
+.nowbeat em{font-style:normal;color:var(--ink2);font-size:12.5px}
+
+/* stat tiles */
+.stats{gap:14px!important}
+.tile{min-height:0!important;gap:8px!important;justify-content:flex-start!important;padding:16px 18px!important}
+.tile>span:first-child{font-size:12px;color:var(--mut);font-weight:600}
+.tile>span:first-child::before{display:none!important}
+.tile .sub{font-size:12px;color:var(--ink2)}
+.tile .tube{height:6px;margin:2px 0 0;display:block}
+.tile.t1{background:var(--surface)!important;box-shadow:0 0 0 1px var(--line)!important}
+
+/* story map */
+#map .mp-l{font:650 11.5px var(--sans);fill:var(--ink2);letter-spacing:.02em}
+#map .mp-s{font:500 10px var(--sans);fill:var(--mut)}
+#map .mp-ax{font:500 10.5px var(--sans);fill:var(--mut)}
+#map .mp-g{stroke:var(--line);stroke-dasharray:2 4}
+#map .mp-beat{fill:var(--violet)}
+#map .mp-bt{font:600 10.5px var(--sans);fill:var(--accent-ink)}
+#map .mp-arc{fill:var(--tint);stroke:var(--tint2)}#map .mp-arc.o{fill:light-dark(#e9f6f4,#1f3533);stroke:light-dark(#d3eeea,#2a4744)}
+#map .mp-at{font:600 10.5px var(--sans);fill:var(--ink2)}
+#map .mp-todo{fill:light-dark(rgba(139,119,240,.05),rgba(255,255,255,.03));stroke:var(--line);stroke-dasharray:3 4}
+#map .mp-tt{font:500 11px var(--sans);fill:var(--mut)}
+#map .mp-plan{fill:none;stroke:var(--lav);stroke-width:1.5;stroke-dasharray:5 5}
+#map .mp-area{fill:light-dark(rgba(139,119,240,.10),rgba(139,119,240,.15))}
+#map .mp-line{fill:none;stroke:var(--violet);stroke-linecap:round;stroke-linejoin:round}
+#map .mp-pt{fill:var(--surface);stroke:var(--violet);stroke-width:2}
+#map .mp-pt.hot{fill:#e58fb4;stroke:#e58fb4}#map .mp-pt.rest{stroke:#5fc4b8}
+#map .mp-pt.on{fill:var(--violet);stroke:var(--surface);stroke-width:2.5}
+#map .mp-th{stroke:light-dark(#cfc6f6,#4a4270);stroke-width:2.5;stroke-linecap:round}#map .mp-th.open{stroke-dasharray:3 3}
+#map .mp-pl{fill:var(--violet)}#map .mp-po{fill:#e58fb4}
+#map .mp-q{font:700 11px var(--sans);fill:#e58fb4}
+#map .mp-flag{fill:#ecc06a;stroke:#d9a43a;stroke-width:1.2}
+#map .mp-cn{font:500 10.5px var(--sans);fill:var(--ink2)}
+#map .mp-ch{fill:light-dark(#ddd6f7,#3a3456)}
+#map .mp-kn{fill:light-dark(#b9e5de,#2f5a55)}
+#map .mp-qr{font:700 10px var(--sans);fill:#e58fb4}#map .mp-qa{font:700 10px var(--sans);fill:#5fc49a}
+#map .mp-hit{fill:transparent;cursor:pointer}#map .mp-hit:hover{fill:light-dark(rgba(139,119,240,.06),rgba(255,255,255,.04))}#map .mp-hit.on{fill:light-dark(rgba(139,119,240,.09),rgba(139,119,240,.12))}
+.legend .ln{width:16px!important;height:0!important;border-top:2px dashed var(--lav);border-radius:0!important}
+.legend .dm{width:8px!important;height:8px!important;background:var(--violet);transform:rotate(45deg);border-radius:1px!important}
+
+/* flow check */
+.fcats{flex-wrap:wrap}.fcats button em{font-style:normal;font-size:11px;color:var(--mut);margin-left:6px;font-weight:600}
+#flDiag .diag{display:block!important;padding:0 6px 40px 2px!important}
+.fcdesc{font-size:13px;color:var(--ink2);margin:0 0 14px}
+.fcgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:start}
+.fcgrid>div{display:grid;gap:10px}
+.fch{font-family:var(--sans)!important;font-size:12px!important;font-weight:700!important;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:0 0 2px}
+.fch em{font-style:normal;color:var(--accent-ink);margin-left:4px}
+.nform{display:grid;gap:8px;background:var(--surface);padding:12px;border-radius:14px;box-shadow:0 0 0 1px var(--line)}
+.nform textarea{min-height:56px!important}
+.nrow{display:flex;gap:8px}.nrow select,.nrow input{flex:1;min-height:34px!important;font-size:12.5px!important}.nrow input{max-width:110px}
+.note1{display:flex;gap:10px;align-items:flex-start;background:var(--surface);border-radius:12px;padding:11px 12px;box-shadow:0 0 0 1px var(--line)}
+.note1 input{margin-top:4px;accent-color:var(--violet)}.note1>div{flex:1}.note1 p{margin:0;font-size:13.5px}.note1 span{font-size:11.5px;color:var(--mut)}.note1 span b{color:#c4507f;font-weight:600}
+.note1.done p{text-decoration:line-through;color:var(--mut)}
+.note1 .btn.ic{width:26px;min-height:26px;font-size:14px;padding:0}
+
+/* episode hints */
+.hint{margin:6px 2px 0;font-size:12px;line-height:1.6;color:var(--ink2)}
+.hint em{font-style:normal;color:var(--accent-ink);font-weight:600;margin-left:4px}
+.hint.top{background:var(--tint);border-radius:10px;padding:9px 12px;margin:-6px 0 16px}
+
+/* knowledge sets */
+.kset{margin-bottom:6px}
+.kshd{display:flex;gap:12px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.kshd h3{font-family:var(--sans);font-size:13px;font-weight:700}.kshd select{width:260px;min-height:36px!important}
+.kcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.kcols section{background:var(--surface);border-radius:14px;padding:14px 16px;box-shadow:0 0 0 1px var(--line);max-height:360px;overflow:auto}
+.kcols h4{margin:0 0 10px;font-size:13px}.kcols h4 em{font-style:normal;color:var(--accent-ink);margin-left:4px}
+.kcols p{margin:0 0 8px;font-size:13px;line-height:1.55}.kcols p b{display:inline-block;min-width:38px;font-size:11px;color:var(--accent-ink);margin-right:6px}
+.kcols p i{font-style:normal;font-size:11px;color:var(--mut);margin-left:4px}
+.kc{margin-bottom:10px}.kc>b{font-size:12.5px;display:block;margin-bottom:4px}.kc p i{margin:0 6px 0 0}
+
+/* readonly cells */
+#epTable input.cell[readonly]{cursor:pointer;caret-color:transparent;background:transparent!important;box-shadow:none!important}
+#epTable input.cell[readonly]:focus{box-shadow:none!important}
+
+/* tidy: analysis cards and headers */
+.anbook{flex-wrap:wrap;gap:8px}
+#anBody{padding-right:6px}
+.kgrid,.kwrap{gap:14px!important}
+@media (max-width:1280px){.libgrid{grid-template-columns:minmax(0,1fr)}.fcgrid,.kcols{grid-template-columns:minmax(0,1fr)}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+html.phone .libgrid,html.phone .fcgrid,html.phone .kcols{grid-template-columns:minmax(0,1fr)}
+html.phone .g3{grid-template-columns:1fr}
+html.phone .view{padding:16px 14px 0!important}
 </style>
 </head>
 <body>
 <div id="stage">
 <div class="window">
  <aside class="side">
-  <div class="brand"><span class="orb"></span><div><b>Novel Atelier <i class="spk">✦</i></b><span>장편소설 구성실</span></div></div>
+  <div class="brand"><span class="orb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.6 12 3.8l8.5 6.8"/><path d="M5.8 9v10.2c0 .5.4.8.8.8H10v-5.2h4V20h3.4c.4 0 .8-.3.8-.8V9"/></svg></span><div><b>Novel Atelier</b><span>장편소설 작업실</span></div><button id="navC" type="button" aria-label="메뉴 접기·펴기" title="메뉴 접기·펴기"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></div>
   <button class="spill" id="searchB" type="button" title="전체 검색 · Ctrl K"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>Search<kbd>Ctrl K</kbd></button>
+  <button id="curBook" type="button" title="My page로 가기"></button>
   <nav class="nav" id="nav">
+   <div class="navh">My page</div>
+   <button data-v="library" type="button"><svg viewBox="0 0 24 24"><path d="M4 4h6v7H4zM14 4h6v4h-6zM14 12h6v8h-6zM4 15h6v5H4z"/></svg>My novels</button>
    <div class="navh">Story</div>
    <button data-v="overview" type="button"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 5-7 4 4"/><path d="M3 21h18"/></svg>Overview</button>
    <button data-v="episodes" type="button"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="4"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Episodes<span class="k" id="kE"></span></button>
@@ -1033,10 +1195,14 @@ html{background:var(--surface)!important}
  </aside>
 
  <div class="mainp" id="mainp">
+  <section class="view" id="v-library">
+   <div class="vh"><div><h1>My novels</h1><p>쓰고 있는 소설과 저장·백업 상태를 한곳에서 관리해요.</p></div><button class="btn pri" id="libNew" type="button">＋ 새로운 소설 쓰기</button></div>
+   <div class="scroll" id="libBody"></div>
+  </section>
   <section class="view" id="v-overview">
    <div class="vh"><div><h1><span class="hdot"></span>Overview</h1><p>작품 정보와 전체 흐름을 한눈에 봐요.</p></div></div>
    <div class="scroll"><div class="dash">
-    <div class="card glass c-work">
+    <div class="card glass c-work"><div id="ovInfo"></div>
      <span class="lab">Title</span>
      <input id="mTitle" type="text" aria-label="Title" placeholder="작품 제목">
      <div class="fields">
@@ -1134,6 +1300,8 @@ html{background:var(--surface)!important}
 </div>
 <div class="modal" id="modal" hidden><div class="mbox glass" id="mbox" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast"></div>
+<button id="naFab" type="button" aria-label="Claude와 이야기하기" title="Claude와 이야기하기" aria-expanded="false">✦</button>
+<div id="lockScr" hidden></div>
 
 <script type="application/json" id="mktData">{"schema": "novel-atelier.market-reference/v1", "asOf": "2026-12-18", "title": "로맨스·로판 인기작 시장 분석 (미국 vs 한국)", "statusLegend": {"verified": "링크한 출처에서 직접 확인한 수치·사실", "work": "출판사 소개·줄거리 요약·리뷰로 확인되는 작품 내용(원문 대조 아님)", "inferred": "위 사실을 바탕으로 한 해석·패턴. 측정값 아님"}, "disclaimer": "작품 원문 전체를 읽고 분석한 것이 아닙니다. 챕터 번호는 2차 요약 기준이고, 텐션·패턴은 추론입니다. 출처 없는 수치는 넣지 않았습니다.", "markets": {"us": {"name": "미국", "label": "US Romantasy · Dark Romance", "stats": [{"label": "로맨스 인쇄본 최근 12개월 판매", "value": "약 5,100만 부", "period": "2025년 6월 발표", "status": "verified", "source": {"label": "Circana BookScan 발표(2025.6)", "url": "https://www.circana.com/post/another-year-of-romance-with-a-dark-twist-circana-bookscan-reports"}}, {"label": "로맨스 인쇄본 연초 대비 성장", "value": "+24%", "period": "2025년 연초~6월", "status": "verified", "source": {"label": "Circana BookScan 발표(2025.6)", "url": "https://www.circana.com/post/another-year-of-romance-with-a-dark-twist-circana-bookscan-reports"}}, {"label": "로맨타지·스포츠 로맨스 성장률", "value": "각각 세 자릿수 %", "period": "2025년 상반기", "status": "verified", "source": {"label": "Circana BookScan 발표(2025.6)", "url": "https://www.circana.com/post/another-year-of-romance-with-a-dark-twist-circana-bookscan-reports"}}, {"label": "다크 판타지 / 심리 스릴러 / 호러 성장", "value": "+23% / +29% / +13%", "period": "2025년 상반기", "status": "verified", "source": {"label": "Publishing Perspectives(2025.6)", "url": "https://publishingperspectives.com/2025/06/circana-cites-dark-romance-in-growing-us-market-sway/"}}, {"label": "2025 연간 로맨스 인쇄본", "value": "약 4,400만 부 (+3.9%)", "period": "2025년(12.27 마감)", "status": "verified", "source": {"label": "Publishers Weekly, 2025 연간 인쇄본 판매", "url": "https://www.publishersweekly.com/pw/by-topic/industry-news/bookselling/article/99417-print-book-sales-rose-slightly-in-2025.html"}}, {"label": "2025 연간 판타지 인쇄본", "value": "2,410만 부 (−8.7%)", "period": "2025년", "status": "verified", "source": {"label": "Publishers Weekly, 2025 연간 인쇄본 판매", "url": "https://www.publishersweekly.com/pw/by-topic/industry-news/bookselling/article/99417-print-book-sales-rose-slightly-in-2025.html"}}, {"label": "2026 1분기 로맨스 인쇄본", "value": "−25.4% (전년 Onyx Storm 약 190만 부 기저효과)", "period": "2026년 1분기", "status": "verified", "source": {"label": "Publishers Weekly, 2026 1분기 인쇄본 판매", "url": "https://www.publishersweekly.com/pw/print/20260406/100067-first-quarter-print-sales-fell-3-1.html"}}], "notes": [{"text": "BookScan에는 '로맨타지' 별도 분류가 없다.", "status": "verified", "source": {"label": "Publishers Weekly, 2025 연간 인쇄본 판매", "url": "https://www.publishersweekly.com/pw/by-topic/industry-news/bookselling/article/99417-print-book-sales-rose-slightly-in-2025.html"}}, {"text": "Circana가 꼽은 성장 상위 로맨스 작가는 H.D. Carlton, Rina Kent, Elsie Silver. 공통점은 파라노멀·안티히어로를 포함한 다크 로맨스. 로코·뉴어덜트에서 어두운 테마로 수요 이동.", "status": "verified", "source": {"label": "Circana BookScan 발표(2025.6)", "url": "https://www.circana.com/post/another-year-of-romance-with-a-dark-twist-circana-bookscan-reports"}}, {"text": "2026년 1분기 판매 상위 10위에 하키 로맨스 『Heated Rivalry』(266,693부).", "status": "verified", "source": {"label": "Publishers Weekly, 2026 1분기 인쇄본 판매", "url": "https://www.publishersweekly.com/pw/print/20260406/100067-first-quarter-print-sales-fell-3-1.html"}}]}, "kr": {"name": "한국", "label": "KR 웹소설 로판 · 로맨스", "stats": [{"label": "웹소설 시장 규모(추정)", "value": "약 1조 3,500억 원", "period": "2024년", "status": "verified", "source": {"label": "이코노미스트(2025.4.16), 2024 웹소설 산업 현황 실태조사", "url": "https://economist.co.kr/article/view/ecn202504160028"}}, {"label": "웹툰 사업체가 기획·제작하는 장르(1~3순위 합산)", "value": "로맨스판타지 44.7%, 판타지 37.5%, 현대로맨스 35.3%", "period": "2026 웹툰산업 실태조사", "status": "verified", "source": {"label": "ZDNet Korea(2026.12.15) 웹툰산업 실태조사", "url": "https://zdnet.co.kr/view?no=20261215131847"}, "caveat": "웹소설이 아닌 웹툰 사업체 대상. 독자 선호가 아니라 제작 방향."}], "notes": [{"text": "카카오페이지는 웹소설 원작 웹툰(노블코믹스)이 주류이고, 웹툰 공개 시 원작 웹소설 순위도 오른다.", "status": "verified", "source": {"label": "ZDNet Korea(2025.6.20) 카카오 노블코믹스", "url": "https://zdnet.co.kr/view/?no=20250620174826"}}, {"text": "2025년 카카오 노블코믹스 신작 원작 다수가 회귀·환생 설정(검을 든 꽃: 과거로 회귀, 신데렐라는 이 멧밭쥐가 데려갑니다: 어린 시절로 회귀, 마법군주: 타인 몸으로 환생).", "status": "verified", "source": {"label": "ZDNet Korea(2025.6.20) 카카오 노블코믹스", "url": "https://zdnet.co.kr/view/?no=20250620174826"}}, {"text": "업계 관계자 칼럼: 인기 웹소설은 회빙환(회귀·빙의·환생)이 반복되고, 주인공은 열심히 살았는데 배신·억울한 죽음을 맞은 뒤 두 번째 기회를 얻는 구조가 많다. 대표 첫 문장은 '눈을 떠보니 과거였다'.", "status": "verified", "source": {"label": "한국경제 MZ톡톡(2026.3.6), 카카오엔터 웹소설 그룹장 칼럼", "url": "https://www.hankyung.com/article/2026030643571"}, "caveat": "통계가 아닌 칼럼 의견"}, {"text": "2019년 웹소설 공모대전 로맨스 부문 규정: 1화 최소 5,000자, 30화 이상·총 15만 자 이상.", "status": "verified", "source": {"label": "웹툰가이드(2019) 웹소설 공모대전 규정", "url": "https://www.webtoonguide.com/en/board/news-column/8488"}, "caveat": "2019년 특정 공모전 규정. 현재 플랫폼 공통 기준은 확인 못 함."}]}}, "works": [{"id": "fourth-wing", "market": "us", "title": "Fourth Wing", "author": "Rebecca Yarros", "year": 2023, "subgenre": "로맨타지 (군사학교·용 기수)", "format": "단행본 시리즈, 1권 39장", "marketPosition": [{"text": "2025년 미국 인쇄본 623,226부(10위). 3권 Onyx Storm 특장판 1,699,963부(3위).", "status": "verified", "source": {"label": "Publishers Weekly, 2025 연간 인쇄본 판매", "url": "https://www.publishersweekly.com/pw/by-topic/industry-news/bookselling/article/99417-print-book-sales-rose-slightly-in-2025.html"}}, {"text": "Onyx Storm은 BookScan 20년 역사상 성인 도서 첫 주 최고 판매.", "status": "verified", "source": {"label": "Circana BookScan 발표(2025.6)", "url": "https://www.circana.com/post/another-year-of-romance-with-a-dark-twist-circana-bookscan-reports"}}], "premise": {"text": "학자 지망생 바이올렛이 학생이 실제로 죽는 용 기수 사관학교에 강제로 입학해 살아남는다. 국가가 숨긴 진실(베닌)이 드러난다.", "status": "work", "source": {"label": "SparkNotes Fourth Wing 요약", "url": "https://www.sparknotes.com/lit/fourth-wing/summary/"}}, "characters": [{"name": "Violet Sorrengail", "role": "여주", "archetype": "몸이 약한 언더독, 지략형 생존자", "status": "work", "source": {"label": "SparkNotes Fourth Wing 요약", "url": "https://www.sparknotes.com/lit/fourth-wing/summary/"}}, {"name": "Xaden Riorson", "role": "남주", "archetype": "반역자의 아들, 그녀를 죽일 동기가 있는 윙 리더 (적에서 연인)", "status": "work", "source": {"label": "SparkNotes Fourth Wing 요약", "url": "https://www.sparknotes.com/lit/fourth-wing/summary/"}}, {"name": "Jack Barlowe", "role": "직접 위협", "archetype": "반복 등장하는 폭력적 라이벌 (2·5·14·23·28장)", "status": "work", "source": {"label": "Fourth Wing 챕터별 요약(The Literary Lifestyle)", "url": "https://theliterarylifestyle.com/fourth-wing-summary/"}}, {"name": "Dain", "role": "배신 축", "archetype": "안전해 보이는 소꿉친구", "status": "work", "source": {"label": "SparkNotes Fourth Wing 요약", "url": "https://www.sparknotes.com/lit/fourth-wing/summary/"}}], "tropes": ["적에서 연인", "강제 입학·서바이벌 학교", "운명적 결속(용)", "숨겨진 진실", "클리프행어 결말"], "beats": [{"beat": "파라펫 횡단, 남주 첫 대면", "chapter": "1–2", "pos": [0.03, 0.05], "type": "hook", "status": "work", "source": {"label": "Fourth Wing 챕터별 요약(The Literary Lifestyle)", "url": "https://theliterarylifestyle.com/fourth-wing-summary/"}}, {"beat": "건틀릿 시험, 동료 사망", "chapter": "10–11", "pos": [0.26, 0.28], "type": "survival", "status": "work", "source": {"label": "Fourth Wing 챕터별 요약(The Literary Lifestyle)", "url": "https://theliterarylifestyle.com/fourth-wing-summary/"}}, {"beat": "스레싱, 테인과 결속, 두 번째 용 공개", "chapter": "13–15", "pos": [0.33, 0.38], "type": "reward", "status": "work", "source": {"label": "Fourth Wing 챕터별 요약(The Literary Lifestyle)", "url": "https://theliterarylifestyle.com/fourth-wing-summary/"}}, {"beat": "첫 키스 (남주가 멈춤)", "chapter": "22", "pos": [0.56, 0.56], "type": "romance", "status": "work", "source": {"label": "Fourth Wing 챕터별 요약(The Literary Lifestyle)", "url": "https://theliterarylifestyle.com/fourth-wing-summary/"}}, {"beat": "첫 정사 장면", "chapter": "30", "pos": [0.77, 0.77], "type": "romance", "status": "work", "source": {"label": "Fourth Wing 챕터별 요약(The Literary Lifestyle)", "url": "https://theliterarylifestyle.com/fourth-wing-summary/"}}, {"beat": "베닌 실재·남주의 비밀 공개", "chapter": "35–36", "pos": [0.9, 0.92], "type": "reveal", "status": "work", "source": {"label": "Fourth Wing 챕터별 요약(The Literary Lifestyle)", "url": "https://theliterarylifestyle.com/fourth-wing-summary/"}}, {"beat": "리암 사망", "chapter": "36", "pos": [0.92, 0.92], "type": "loss", "status": "work", "source": {"label": "Fourth Wing 챕터별 요약(The Literary Lifestyle)", "url": "https://theliterarylifestyle.com/fourth-wing-summary/"}}, {"beat": "중독, 죽은 줄 알았던 오빠 브레넌 등장 (클리프행어)", "chapter": "38–39", "pos": [0.97, 1.0], "type": "cliffhanger", "status": "work", "source": {"label": "Fourth Wing 챕터별 요약(The Literary Lifestyle)", "url": "https://theliterarylifestyle.com/fourth-wing-summary/"}}], "posNote": "pos는 39장 중 챕터 번호로 계산한 위치(0~1). 페이지 비율 아님.", "tension": {"text": "로맨스보다 생존 텐션이 먼저 깔린다. 1장부터 죽음이 있는 시험이 30% 전후까지 이어지고, 용 결속이 1차 보상. 로맨스는 중반 첫 키스, 후반 첫 정사로 단계 상승. 마지막 10%에 세계관 진실·동료의 죽음·클리프행어를 몰아 다음 권으로 넘긴다.", "status": "inferred"}}, {"id": "acotar", "market": "us", "title": "A Court of Thorns and Roses", "author": "Sarah J. Maas", "year": 2015, "subgenre": "로맨타지 (요정 궁정)", "format": "단행본 시리즈", "marketPosition": [{"text": "출간 10년 차인 2025년에도 미국 인쇄본 475,642부(20위).", "status": "verified", "source": {"label": "Publishers Weekly, 2025 연간 인쇄본 판매", "url": "https://www.publishersweekly.com/pw/by-topic/industry-news/bookselling/article/99417-print-book-sales-rose-slightly-in-2025.html"}}], "premise": {"text": "페이라가 늑대(요정)를 죽인 대가로 요정 땅 봄의 궁정에 끌려가 저주받은 영주 탐린과 사랑에 빠진다. 산 아래 아마란타의 세 시험을 거쳐 수수께끼의 답 '사랑'으로 해결하고, 죽었다가 하이 페이로 부활한다.", "status": "work", "source": {"label": "SparkNotes ACOTAR 플롯 분석", "url": "https://www.sparknotes.com/lit/a-court-of-thorns-and-roses/plot-analysis"}}, "characters": [{"name": "Feyre", "role": "여주", "archetype": "생계를 책임지는 사냥꾼, 편견에서 성장", "status": "work", "source": {"label": "SparkNotes ACOTAR 플롯 분석", "url": "https://www.sparknotes.com/lit/a-court-of-thorns-and-roses/plot-analysis"}}, {"name": "Tamlin", "role": "1권 남주", "archetype": "저주받은 보호자 (미녀와 야수 구조)", "status": "work", "source": {"label": "SparkNotes ACOTAR 플롯 분석", "url": "https://www.sparknotes.com/lit/a-court-of-thorns-and-roses/plot-analysis"}}, {"name": "Rhysand", "role": "조력자(이후 시리즈 핵심)", "archetype": "대가를 받고 돕는 위험한 조력자", "status": "work", "source": {"label": "SparkNotes ACOTAR 플롯 분석", "url": "https://www.sparknotes.com/lit/a-court-of-thorns-and-roses/plot-analysis"}}], "tropes": ["미녀와 야수 변주", "포로에서 연인", "시험 3단계", "죽음과 부활", "후속권 남주 교체"], "beats": [{"beat": "늑대 사살 → 요정 땅으로 끌려감", "type": "hook", "status": "work", "source": {"label": "SparkNotes ACOTAR 플롯 분석", "url": "https://www.sparknotes.com/lit/a-court-of-thorns-and-roses/plot-analysis"}}, {"beat": "탐린이 여주를 집으로 돌려보냄 → 스스로 돌아가기로 선택", "type": "romance", "status": "work", "source": {"label": "SparkNotes ACOTAR 플롯 분석", "url": "https://www.sparknotes.com/lit/a-court-of-thorns-and-roses/plot-analysis"}}, {"beat": "산 아래 세 시험 (1차에서 라이샌드 등장, 2차 문맹 약점 노출)", "type": "survival", "status": "work", "source": {"label": "SparkNotes ACOTAR 플롯 분석", "url": "https://www.sparknotes.com/lit/a-court-of-thorns-and-roses/plot-analysis"}}, {"beat": "수수께끼 '사랑' 해결, 죽음과 하이 페이 부활", "type": "climax", "status": "work", "source": {"label": "SparkNotes ACOTAR 플롯 분석", "url": "https://www.sparknotes.com/lit/a-court-of-thorns-and-roses/plot-analysis"}}], "posNote": "출처에 챕터 번호가 없어 위치값을 넣지 않음.", "tension": {"text": "전반은 느린 궁정 로맨스, 후반 '산 아래'는 시험 3단계로 압축된 서바이벌. 남주가 2권에서 바뀌는 구조가 시리즈 장기 동력.", "status": "inferred"}}, {"id": "quicksilver", "market": "us", "title": "Quicksilver", "author": "Callie Hart", "year": 2024, "subgenre": "로맨타지 (요정·포털, 다크 로맨스 작가 출신)", "format": "3부작 예정 시리즈", "marketPosition": [{"text": "2024.6.4 아마존 자가출판. 초반 아마존 약 4,000위까지 하락. 작가가 북톡 크리에이터 약 30명에게 연락, 두 달 만에 TikTok 조회 300만 회 이상. 10곳 경매 후 Forever 재출간, NYT 1위 데뷔. 넷플릭스 7자리 판권.", "status": "verified", "source": {"label": "Wikipedia: Quicksilver (Hart novel)", "url": "https://en.wikipedia.org/wiki/Quicksilver_(Hart_novel)"}}, {"text": "작가는 이전 책들이 재정적으로 잘 안 됐다며 이 책을 '헤일 메리'라고 표현.", "status": "verified", "source": {"label": "Bloomberg(2025.11)", "url": "https://www.bloomberg.com/news/articles/2025-11-18/how-tiktok-made-quicksilver-author-callie-hart-a-romantasy-star"}}], "premise": {"text": "사막 도시의 물 도둑 세리스가 처형 직전 고대 검을 뽑아 수은 포털을 깨우고, 전사 킹피셔에게 끌려 얼음의 요정 왕국으로 간다. 포털을 여는 연금술사임이 밝혀져 왕이 전쟁에 이용하려 하고, 실수로 맺은 마법 서약으로 킹피셔와 묶인다.", "status": "work", "source": {"label": "Wikipedia: Quicksilver (Hart novel)", "url": "https://en.wikipedia.org/wiki/Quicksilver_(Hart_novel)"}}, "characters": [{"name": "Saeris Fane", "role": "여주", "archetype": "하층민 도둑, 숨긴 능력", "status": "work", "source": {"label": "Wikipedia: Quicksilver (Hart novel)", "url": "https://en.wikipedia.org/wiki/Quicksilver_(Hart_novel)"}}, {"name": "Kingfisher", "role": "남주", "archetype": "적대적인 전사", "status": "work", "source": {"label": "Wikipedia: Quicksilver (Hart novel)", "url": "https://en.wikipedia.org/wiki/Quicksilver_(Hart_novel)"}}], "tropes": ["적에서 연인", "강제 근접(서약)", "이세계 이동", "슬로우번과 말싸움", "높은 수위"], "beats": [{"beat": "처형 직전 검을 뽑음 → 포털 각성", "type": "hook", "status": "work", "source": {"label": "Wikipedia: Quicksilver (Hart novel)", "url": "https://en.wikipedia.org/wiki/Quicksilver_(Hart_novel)"}}, {"beat": "요정 왕국 이동, 연금술사 정체 공개", "type": "reveal", "status": "work", "source": {"label": "Wikipedia: Quicksilver (Hart novel)", "url": "https://en.wikipedia.org/wiki/Quicksilver_(Hart_novel)"}}, {"beat": "마법 서약으로 남주와 묶임", "type": "romance", "status": "work", "source": {"label": "Wikipedia: Quicksilver (Hart novel)", "url": "https://en.wikipedia.org/wiki/Quicksilver_(Hart_novel)"}}], "posNote": "출처에 챕터 번호 없음.", "tension": {"text": "초반에 처형 위기라는 극단적 훅을 두고, 서약이라는 장치로 적대 관계의 두 사람을 떨어질 수 없게 만든다. 자가출판과 북톡이 미국에서도 실제 진입로라는 근거.", "status": "inferred"}}, {"id": "alchemised", "market": "us", "title": "Alchemised", "author": "SenLinYu", "year": 2025, "subgenre": "다크 판타지 로맨스", "format": "단권 1,040쪽(하드커버)", "marketPosition": [{"text": "Del Rey 2025.9.23 출간. 출판사 페이지 기준 NYT 1위, 100만 부 이상 판매.", "status": "verified", "source": {"label": "Penguin Random House: Alchemised", "url": "https://www.penguinrandomhouse.com/books/769257/alchemised-by-senlinyu/"}}], "premise": {"text": "기억 2년을 잃은 포로 치유사 헬레나가 적 진영 강령술사 케인의 저택에 보내져 기억을 파헤쳐진다.", "status": "work", "source": {"label": "Penguin Random House: Alchemised", "url": "https://www.penguinrandomhouse.com/books/769257/alchemised-by-senlinyu/"}}, "characters": [{"name": "Helena Marino", "role": "여주", "archetype": "포로가 된 치유사, 기억 상실", "status": "work", "source": {"label": "Paste 리뷰: Alchemised", "url": "https://www.pastemagazine.com/books/senlinyu/alchemised-review-fantasy-fanfiction"}}, {"name": "Kaine Ferron", "role": "남주", "archetype": "트라우마와 복수심을 숨긴 적 진영 인물(동창생)", "status": "work", "source": {"label": "Paste 리뷰: Alchemised", "url": "https://www.pastemagazine.com/books/senlinyu/alchemised-review-fantasy-fanfiction"}}], "tropes": ["포로와 간수", "기억 상실", "적 진영", "비선형 회상", "극도의 슬로우번"], "beats": [{"beat": "포로 상태에서 기억 없이 깨어남", "type": "hook", "status": "work", "source": {"label": "Paste 리뷰: Alchemised", "url": "https://www.pastemagazine.com/books/senlinyu/alchemised-review-fantasy-fanfiction"}}, {"beat": "충격적 사건 후 책 대부분을 차지하는 긴 회상(전쟁 말기)", "type": "structure", "status": "work", "source": {"label": "Paste 리뷰: Alchemised", "url": "https://www.pastemagazine.com/books/senlinyu/alchemised-review-fantasy-fanfiction"}}, {"beat": "마지막 3분의 1에서 기억 복구", "pos": [0.67, 1.0], "type": "reveal", "status": "work", "source": {"label": "Paste 리뷰: Alchemised", "url": "https://www.pastemagazine.com/books/senlinyu/alchemised-review-fantasy-fanfiction"}}], "reviewNotes": {"text": "리뷰: 길이에 비해 빠르게 읽히지만 '슬로우번보다 더 느리다', 갈등 반복이 많고 결말의 감정 처리가 급하다. 고문·성폭력·자해 묘사가 있는 어두운 톤.", "status": "work", "source": {"label": "Paste 리뷰: Alchemised", "url": "https://www.pastemagazine.com/books/senlinyu/alchemised-review-fantasy-fanfiction"}}, "tension": {"text": "'현재 포로 상황 → 과거 회상 → 기억 복구'의 비선형 구조. 남주의 진짜 의도를 끝까지 숨기는 정보 지연형 텐션.", "status": "inferred"}}, {"id": "lights-out", "market": "us", "title": "Lights Out", "author": "Navessa Allen", "year": 2024, "subgenre": "현대 다크 로맨스 (스토커)", "format": "Into Darkness 3권 시리즈 1권", "marketPosition": [{"text": "2025년 미국 인쇄본 595,155부(11위), 독립 출판사 책 1위.", "status": "verified", "source": {"label": "Publishers Weekly, 2025 연간 인쇄본 판매", "url": "https://www.publishersweekly.com/pw/by-topic/industry-news/bookselling/article/99417-print-book-sales-rose-slightly-in-2025.html"}}, {"text": "출판사 홍보 문구: 바이럴 TikTok 스토커 다크 로맨스, 높은 수위, 말장난.", "status": "verified", "source": {"label": "Penguin Random House: Lights Out", "url": "https://www.penguinrandomhouse.com/books/818819/lights-out-by-navessa-allen/"}}], "premise": {"text": "외상센터 간호사 앨리가 가면 쓴 남자 영상에 빠지고, 술김에 보낸 메시지 뒤 남자가 그녀 침실에 나타난다. 둘의 판타지가 진행되는 중 진짜 위험한 스토커가 나타난다.", "status": "work", "source": {"label": "Penguin Random House: Lights Out", "url": "https://www.penguinrandomhouse.com/books/818819/lights-out-by-navessa-allen/"}}, "characters": [{"name": "Aly Cappellucci", "role": "여주", "archetype": "과로하는 돌봄 직업", "status": "work", "source": {"label": "Audible 요약: Lights Out", "url": "https://www.audible.com/blog/summary-lights-out-by-navessa-allen"}}, {"name": "Josh Hammond", "role": "남주", "archetype": "연쇄살인범 아버지를 둔 보안 전문가, 위험하지만 다정함", "status": "work", "source": {"label": "Audible 요약: Lights Out", "url": "https://www.audible.com/blog/summary-lights-out-by-navessa-allen"}}, {"name": "Brad Bluhm", "role": "진짜 위협", "archetype": "과거 인물이자 실제 스토커", "status": "work", "source": {"label": "Audible 요약: Lights Out", "url": "https://www.audible.com/blog/summary-lights-out-by-navessa-allen"}}], "tropes": ["가면 남주", "합의된 위험", "진짜 악당 vs 남주 대비", "다크+유머"], "beats": [{"beat": "온라인 집착 → 남주가 침실에 나타남", "type": "hook", "status": "work", "source": {"label": "Penguin Random House: Lights Out", "url": "https://www.penguinrandomhouse.com/books/818819/lights-out-by-navessa-allen/"}}, {"beat": "제3의 스토커 등장", "type": "threat", "status": "work", "source": {"label": "Audible 요약: Lights Out", "url": "https://www.audible.com/blog/summary-lights-out-by-navessa-allen"}}, {"beat": "주거 침입 사건, 남주 개입, 스토커 사망", "type": "climax", "status": "work", "source": {"label": "Audible 요약: Lights Out", "url": "https://www.audible.com/blog/summary-lights-out-by-navessa-allen"}}], "posNote": "출처에 챕터 번호 없음.", "tension": {"text": "'진짜 위협(제3의 스토커)'과 '합의된 위험(남주)'을 대비시켜 남주를 보호자로 재배치. 다크함과 유머를 섞은 점이 대중 판매의 차별점.", "status": "inferred"}}, {"id": "haunting-adeline", "market": "us", "title": "Haunting Adeline", "author": "H.D. Carlton", "year": 2021, "subgenre": "현대 다크 로맨스 (스토커·고딕)", "format": "Cat and Mouse 2부작 1권", "marketPosition": [{"text": "작가가 Circana 발표의 성장 상위 로맨스 작가로 언급됨(작품별 수치는 없음).", "status": "verified", "source": {"label": "Circana BookScan 발표(2025.6)", "url": "https://www.circana.com/post/another-year-of-romance-with-a-dark-twist-circana-bookscan-reports"}}], "premise": {"text": "작가 애들린이 저택을 상속받아 증조모 살인 사건을 조사하던 중 스토커 제이드의 표적이 되고, 비밀 조직과 얽힌다.", "status": "work", "source": {"label": "Audible 요약: Haunting Adeline", "url": "https://www.audible.com/blog/summary-haunting-adeline-by-h-d-carlton"}}, "tropes": ["여주·남주 시점 교차", "고딕 저택과 가족 미스터리", "비밀 조직", "클리프행어로 1권 종료", "강한 수위 경고"], "beats": [{"beat": "1권 클리프행어로 끝나 후속권으로 연결", "type": "cliffhanger", "status": "work", "source": {"label": "Audible 요약: Haunting Adeline", "url": "https://www.audible.com/blog/summary-haunting-adeline-by-h-d-carlton"}}], "tension": {"text": "로맨스 축과 미스터리 축(가족 살인, 조직)을 병행해 텐션을 이중으로 유지.", "status": "inferred"}}, {"id": "remarried-empress", "market": "kr", "title": "재혼 황후", "author": "알파타르트", "year": null, "subgenre": "로맨스판타지 (황실·이혼·재혼)", "format": "네이버 챌린지리그 → 네이버시리즈 연재 웹소설, 웹툰·드라마화", "marketPosition": [{"text": "원작 웹툰 글로벌 누적 조회 30억 회 이상. 디즈니+ 드라마(2026.11.3 공개)는 첫 3일 기준 디즈니+ 로컬 오리지널 전 세계 최다 시청.", "status": "verified", "source": {"label": "이투데이(2026.11.19)", "url": "https://etoday.co.kr/news/view/2650592"}}, {"text": "드라마 공개 후 2주간 네이버시리즈 웹소설 조회 약 45배, 웹툰 글로벌 약 35배 증가(티저 전 2주 대비).", "status": "verified", "source": {"label": "이투데이(2026.11.19)", "url": "https://etoday.co.kr/news/view/2650592"}}, {"text": "드라마가 종영 후에도 53개국 1위.", "status": "verified", "source": {"label": "뉴닉: 재혼 황후 흥행", "url": "https://newneek.co/@newneek/article/49149"}}], "premise": {"text": "동대제국 황제 소비에슈가 도망 노예 라스타를 정부로 들이고 황후 나비에에게 이혼을 통보한다. 나비에는 이를 받아들이며 서왕국 왕자 하인리와의 재혼 승인을 요구한다.", "status": "work", "source": {"label": "뉴닉: 재혼 황후 흥행", "url": "https://newneek.co/@newneek/article/49149"}}, "characters": [{"name": "나비에", "role": "여주", "archetype": "배신을 드러내지 않고 품위를 지키는 완벽한 황후", "status": "work", "source": {"label": "MTN 여의도스트리밍(2026.11.5)", "url": "https://news.mtn.co.kr/article/2026110510173510537"}}, {"name": "소비에슈", "role": "전 남편", "archetype": "분노 유발 축", "status": "work", "source": {"label": "MTN 여의도스트리밍(2026.11.5)", "url": "https://news.mtn.co.kr/article/2026110510173510537"}}, {"name": "라스타", "role": "정부", "archetype": "노예에서 황제의 정부가 된 분노 유발 축, 해외 팬 반응이 엇갈림", "status": "work", "source": {"label": "MTN 여의도스트리밍(2026.11.5)", "url": "https://news.mtn.co.kr/article/2026110510173510537"}}, {"name": "하인리", "role": "남주", "archetype": "능청스러운 이국 왕자, 새로 변신", "status": "work", "source": {"label": "MTN 여의도스트리밍(2026.11.5)", "url": "https://news.mtn.co.kr/article/2026110510173510537"}}], "tropes": ["이혼 후 재혼", "외도·배신", "라이벌 여성", "품위 있는 복수", "제목이 결말 일부를 미리 공개"], "reviewNotes": {"text": "평론: 외도·배신·질투·복수는 한국 막장 드라마에 익숙한 서사. 서양풍 외형에 친숙한 감정선이라 진입 장벽이 낮고, 서사가 명확하고 전개가 빠르다.", "status": "work", "source": {"label": "MTN 여의도스트리밍(2026.11.5)", "url": "https://news.mtn.co.kr/article/2026110510173510537"}}, "tension": {"text": "제목에서 '재혼'을 미리 알려 결과가 아니라 '어떻게 거기까지 가는가'로 끌고 간다. 분노 유발 인물로 독자 감정을 먼저 쌓고 여주의 품위 있는 반격으로 보상하는 구조.", "status": "inferred"}}, {"id": "under-the-oak-tree", "market": "kr", "title": "상수리나무 아래", "author": "김수지", "year": 2017, "subgenre": "로맨스판타지 (정략결혼·중세)", "format": "리디 연재(2017~2022), 450화", "marketPosition": [{"text": "영문 하드커버가 NYT 하드커버 픽션 7위로 데뷔(2024.11). 한국 웹소설 최초.", "status": "verified", "source": {"label": "Korea Times(2024.11.22)", "url": "https://www.koreatimes.co.kr/lifestyle/books/20241122/under-the-oak-tree-becomes-1st-korean-web-fiction-to-hit-nyt-best-sellers"}}, {"text": "영문 전자책이 미국·프랑스·멕시코 아마존 베스트셀러, 2023년 7월 펭귄랜덤하우스 계약. 웹툰은 일본에서 6개월 만에 100억 원 이상 판매.", "status": "verified", "source": {"label": "Korea Times(2024.11.22)", "url": "https://www.koreatimes.co.kr/lifestyle/books/20241122/under-the-oak-tree-becomes-1st-korean-web-fiction-to-hit-nyt-best-sellers"}}], "premise": {"text": "말을 더듬는 공작 영애 맥시밀리언이 미천한 출신의 기사 리프탄과 정략결혼한다. 남편은 첫날밤 직후 원정을 떠났다가 3년 뒤 영웅이 되어 돌아온다.", "status": "work", "source": {"label": "Korea Times(2024.11.22)", "url": "https://www.koreatimes.co.kr/lifestyle/books/20241122/under-the-oak-tree-becomes-1st-korean-web-fiction-to-hit-nyt-best-sellers"}}, "characters": [{"name": "Maximilian", "role": "여주", "archetype": "상처 많고 성장하는 영애", "status": "work", "source": {"label": "Korea Times(2024.11.22)", "url": "https://www.koreatimes.co.kr/lifestyle/books/20241122/under-the-oak-tree-becomes-1st-korean-web-fiction-to-hit-nyt-best-sellers"}}, {"name": "Riftan Calypse", "role": "남주", "archetype": "출신이 낮은 영웅 기사, 인내하고 받아주는 남자", "status": "work", "source": {"label": "Korea Times(2024.11.22)", "url": "https://www.koreatimes.co.kr/lifestyle/books/20241122/under-the-oak-tree-becomes-1st-korean-web-fiction-to-hit-nyt-best-sellers"}}], "tropes": ["정략결혼", "부재했던 남편의 귀환", "신분 차이", "여주 성장"], "tension": {"text": "이미 결혼한 상태에서 시작해 '결혼 후 사랑'을 쌓는 구조. 미국 시장에 통한 한국 로판의 실제 사례로, 다크하지 않아도 감정 밀도와 성장 서사로 진입 가능함을 보여준다.", "status": "inferred"}}, {"id": "villain-only-ending-death", "market": "kr", "title": "악역의 엔딩은 죽음뿐", "author": "권겨을", "year": null, "subgenre": "로맨스판타지 (게임 빙의·악녀)", "format": "완결 279화(리디 기준)", "marketPosition": [{"text": "리디 기준 총 279화 완결.", "status": "verified", "source": {"label": "리디: 악역의 엔딩은 죽음뿐", "url": "https://ridibooks.com/books/777154555"}}], "premise": {"text": "주인공이 역하렘 연애 게임 속 악역, 공작가 입양 딸 페넬로페로 빙의한다. 모든 루트의 끝이 죽음이고, 진짜 딸이 나타나기 전에 공략 대상 중 한 명의 호감을 얻어야 한다. 멀어지려 할수록 호감도가 오른다.", "status": "work", "source": {"label": "리디: 악역의 엔딩은 죽음뿐", "url": "https://ridibooks.com/books/777154555"}}, "characters": [{"name": "Penelope Eckart", "role": "여주", "archetype": "게임 속 악녀로 빙의한 생존자", "status": "work", "source": {"label": "리디: 악역의 엔딩은 죽음뿐", "url": "https://ridibooks.com/books/777154555"}}, {"name": "공략 대상들", "role": "남주 후보", "archetype": "적대적인 두 오빠, 모든 루트가 죽음인 황태자, 여주인공에게 충성하는 마법사, 노예 기사", "status": "work", "source": {"label": "리디: 악역의 엔딩은 죽음뿐", "url": "https://ridibooks.com/books/777154555"}}], "tropes": ["빙의", "악녀", "게임 시스템(호감도)", "역하렘", "시한부(진짜 딸 등장 전)"], "tension": {"text": "호감도 수치와 '진짜 딸 등장'이라는 시한을 독자에게 보이게 해 매 화 작은 보상(수치 변화)과 큰 위협(죽음 엔딩)을 동시에 준다.", "status": "inferred"}}, {"id": "flower-with-sword", "market": "kr", "title": "검을 든 꽃", "author": "은소로", "year": null, "subgenre": "로맨스판타지 (회귀·기사·액션)", "format": "카카오페이지 웹소설, 2025.6 웹툰화", "marketPosition": [{"text": "웹소설 조회 1.1억 회, 웹툰 공개 후 주간 랭킹 1위.", "status": "verified", "source": {"label": "ZDNet Korea(2025.6.20) 카카오 노블코믹스", "url": "https://zdnet.co.kr/view/?no=20250620174826"}}, {"text": "작가 누적 조회 2억 뷰, 카카오페이지 웹소설 실시간 1위 기록(전작 포함).", "status": "verified", "source": {"label": "브런치 인터뷰: 은소로 작가", "url": "https://brunch.co.kr/@singles/1450"}}], "premise": {"text": "마검에 잠식된 지 15년, 여주가 '아무도 죽이지 않았던 과거'로 돌아가게 해 달라고 빌고 비극 이전으로 회귀한다.", "status": "work", "source": {"label": "웹툰가이드 리뷰: 검을 든 꽃", "url": "https://www.webtoonguide.com/ko/board/totalreview/24782"}}, "characters": [{"name": "여주", "role": "여주", "archetype": "회귀한 기사, 운명을 바꾸려는 강한 결의", "status": "work", "source": {"label": "웹툰가이드 리뷰: 검을 든 꽃", "url": "https://www.webtoonguide.com/ko/board/totalreview/24782"}}, {"name": "단장", "role": "남주", "archetype": "최연소 성검 오너·최연소 단장, 여주의 미래를 아는 듯한 암시", "status": "work", "source": {"label": "웹툰가이드 리뷰: 검을 든 꽃", "url": "https://www.webtoonguide.com/ko/board/totalreview/24782"}}], "tropes": ["회귀", "무시당하다 실력으로 반전", "먼치킨 액션", "운명으로 엮인 남주"], "beats": [{"beat": "1화: 기사단 선발시험에서 화려한 드레스 차림으로 조롱받다 통나무를 일격에 베고 통과, 단장이 수석 합격을 예언", "chapter": "1", "type": "hook", "status": "work", "source": {"label": "웹툰가이드 리뷰: 검을 든 꽃", "url": "https://www.webtoonguide.com/ko/board/totalreview/24782"}}], "authorNotes": {"text": "작가는 서사를 먼저 정하고 캐릭터를 맞추며, 주인공 성격을 찾기 위해 초반을 자주 고쳐 쓴다고 함. 로판과 로맨스의 차이는 '여자 주인공의 인생'에 초점이 있는지라고 봄.", "status": "verified", "source": {"label": "브런치 인터뷰: 은소로 작가", "url": "https://brunch.co.kr/@singles/1450"}}, "tension": {"text": "1화 안에 '멸시 → 실력 공개'라는 사이다 보상을 완결하고, 남주의 비밀(미래를 아는 듯함)로 다음 화 궁금증을 건다.", "status": "inferred"}}], "patterns": [{"dimension": "훅 위치", "us": "1장에 생존 위기나 강한 상황(처형 직전, 죽음의 시험, 침실의 가면 남자)", "kr": "1화 안에 회귀·빙의 설정과 작은 사이다 보상까지 완결", "status": "inferred"}, {"dimension": "보상 주기", "us": "챕터 묶음 단위. 큰 보상(결속, 첫 키스, 첫 정사)을 권 전체에 단계 배치", "kr": "화 단위. 짧은 회차(2019 공모전 규정 기준 1화 최소 5,000자)마다 작은 반전·수치 변화·사이다", "status": "inferred"}, {"dimension": "로맨스 진행", "us": "적에서 연인, 슬로우번. Fourth Wing은 첫 키스 56%, 첫 정사 77% 지점(챕터 기준)", "kr": "관계가 이미 정해진 상태(결혼·이혼·게임 공략 대상)에서 출발하는 경우가 많음", "status": "inferred"}, {"dimension": "주인공 동기", "us": "생존, 숨겨진 능력, 위험한 남자에 대한 끌림", "kr": "억울한 죽음·배신 뒤의 두 번째 기회, 운명 바꾸기, 품위 있는 복수", "status": "inferred"}, {"dimension": "다크함", "us": "성장 중인 축(다크 판타지 +23%, 다크 로맨스 작가 성장). 수위 경고를 마케팅에 노출", "kr": "외도·배신·학대는 흔하나 '사이다' 보상과 짝지어짐", "status": "inferred"}, {"dimension": "분량·결말", "us": "단권 단위(Alchemised는 1,040쪽), 시리즈는 클리프행어로 다음 권 연결", "kr": "수백 화 장기 연재(상수리나무 아래 450화, 악역의 엔딩은 죽음뿐 279화). 웹툰화로 원작 역주행", "status": "inferred"}, {"dimension": "진입 경로", "us": "자가출판 + 북톡 → 전통 출판 경매(Quicksilver)", "kr": "공모전·챌린지리그 → 정식 연재 → 웹툰·드라마(재혼 황후)", "status": "inferred"}], "advisorChecks": [{"id": "opening-hook", "label": "1장/1화 훅", "rule": "첫 회차 안에 주인공의 생존·운명이 걸린 상황이 나오는가?", "basis": ["fourth-wing", "quicksilver", "flower-with-sword"], "status": "inferred"}, {"id": "early-payoff", "label": "초반 보상", "rule": "한국 연재형이면 1화 안에 작은 반전/사이다가 끝나는가? 미국 단행본형이면 전체 1/3 안에 첫 큰 보상(능력·결속 등)이 있는가?", "basis": ["flower-with-sword", "fourth-wing"], "status": "inferred"}, {"id": "romance-staging", "label": "로맨스 단계", "rule": "관계 진전(첫 접촉, 첫 키스, 확정)이 한 지점에 몰리지 않고 단계별로 배치됐는가?", "basis": ["fourth-wing"], "status": "inferred"}, {"id": "external-threat", "label": "외부 위협", "rule": "남주와 별개인 진짜 위협(라이벌, 스토커, 국가 음모)이 있어 남주를 보호자로 재배치할 수 있는가?", "basis": ["lights-out", "fourth-wing"], "status": "inferred"}, {"id": "anger-then-payoff", "label": "분노 후 보상", "rule": "독자의 분노를 쌓는 인물과 그에 대한 여주의 반격이 짝지어져 있는가?", "basis": ["remarried-empress"], "status": "inferred"}, {"id": "visible-stakes", "label": "보이는 시한", "rule": "독자가 셀 수 있는 시한·수치(진짜 딸 등장, 시험 일정)가 있는가?", "basis": ["villain-only-ending-death", "fourth-wing"], "status": "inferred"}, {"id": "final-hook", "label": "권말/회차 끝 훅", "rule": "시리즈면 마지막 10%에 진실 공개와 클리프행어가 있는가? 연재면 매 화 끝에 다음 화 질문이 있는가?", "basis": ["fourth-wing", "haunting-adeline", "flower-with-sword"], "status": "inferred"}]}</script>
 <script>
@@ -1277,7 +1445,7 @@ function commit(o={}){fixOrd();fixArcs();dirty=true;if(isSample){isSample=false;
 
 async function boot(){
  const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
- use('sample').then(s=>{SAMPLE=s;$('#aiSt').textContent=s?'':'API 키를 넣으면 쓸 수 있어요'});
+ use('sample').then(s=>{SAMPLE=s;$('#aiSt').textContent=s?'':''});
  const [d,u]=await Promise.all([use('db'),use('user')]);
  const uid=u?await u.id().catch(()=>null):null;
  if(!d||!uid){setSt('Saved on this browser');setTimeout(afterLoad,500);return}
@@ -1790,7 +1958,7 @@ async function askAI(q){q=q.trim();if(!q||busy)return;
  openRail();
  if(SAMPLE===undefined)SAMPLE=window.claude?.use?await window.claude.use('sample').catch(()=>null):null;
  chat.push({role:'user',content:q});renderChat();
- if(!SAMPLE){chat.push({role:'assistant',content:'Claude 조언가에 연결할 수 없어요. 왼쪽 아래 "Claude 키"에서 API 키를 넣어 주세요.',err:true});renderChat();return}
+ if(!SAMPLE){chat.push({role:'assistant',content:'',err:true});renderChat();return}
  busy=true;$('#askB').disabled=true;$('#stopB').hidden=false;ctrl=new AbortController();
  const hist=chat.slice(0,-1).filter(m=>!m.err).slice(-8);while(hist.length&&hist[0].role!=='user')hist.shift();
  const msgs=[...hist.map(m=>({role:m.role,content:m.content})),{role:'user',content:`${GUIDE}\n\n=== 현재 작품 구조 ===\n${context()}\n=== 끝 ===\n\n작가의 질문: ${q}`}];
@@ -1976,9 +2144,9 @@ function renderFiles(){document.querySelectorAll('#fiTabs button').forEach(b=>b.
  if(fiTab==='backup')renderBackupTab(box);else if(fiTab==='export')renderExportTab(box);else renderImportTab(box)}
 function bkTiles(){const lf=bkMeta.lastFile,stale=!lf||Date.now()-lf>7*864e5;
  return `<div class="bkgrid">
- <div class="bkc glass"><span class="lab">Live save · 실시간 저장</span><b>${col?'계정에 저장 중':'이 브라우저에 저장 중'}</b><p>${col?'화, 인물, 복선 하나하나를 이 브라우저에 바로 저장해요.':'이 브라우저에 저장돼요. 가끔 JSON 파일로도 백업해 두세요.'}</p><span class="note">${esc($('#saveSt').textContent)}</span></div>
+ <div class="bkc glass"><span class="lab">Live save · 실시간 저장</span><b>${col?'계정에 저장 중':'이 브라우저에 저장 중'}</b><p>${col?'화, 인물, 복선 하나하나를 이 브라우저 두 곳에 저장해요.':'이 브라우저 두 곳에 나눠 저장돼요. My page에서 백업 폴더를 연결해 두세요.'}</p><span class="note">${esc($('#saveSt').textContent)}</span></div>
  <div class="bkc glass"><span class="lab">Snapshots · 자동 백업</span><b>${BK.localCount??'…'}개 · ${ago(BK.last)}</b><p>열 때, 10분마다, 삭제·합치기 같은 큰 변경 직전에 작품 전체를 이 기기에 통째로 보관해요.</p><button class="btn sm" type="button" id="bkNow">지금 백업</button></div>
- <div class="bkc glass"><span class="lab">Cloud · 클라우드 백업</span><b>${BK.cloud?`${BK.cloudCount??'…'}개 · ${ago(bkMeta.lastCloud)}`:'로그인 필요'}</b><p>${BK.cloud?'하루 한 번 계정에 작품 전체 사본을 따로 남겨요. 이 기기를 잃어도 살아 있어요.':'웹사이트 버전은 클라우드 사본이 없어요. 다른 기기로 옮기거나 안전하게 보관하려면 JSON 파일로 저장해 두세요.'}</p><button class="btn sm" type="button" id="bkCloud" ${BK.cloud?'':'disabled'}>클라우드에 백업</button></div>
+ <div class="bkc glass"><span class="lab">Cloud · 클라우드 백업</span><b>${BK.cloud?`${BK.cloudCount??'…'}개 · ${ago(bkMeta.lastCloud)}`:'로그인 필요'}</b><p>${BK.cloud?'하루 한 번 계정에 작품 전체 사본을 따로 남겨요. 이 기기를 잃어도 살아 있어요.':'웹사이트 버전은 My page의 자동 폴더 백업과 전체 백업 파일로 안전하게 보관해요.'}</p><button class="btn sm" type="button" id="bkCloud" ${BK.cloud?'':'disabled'}>클라우드에 백업</button></div>
  <div class="bkc glass ${stale?'warn':''}"><span class="lab">File · 파일 백업</span><b>${lf?ago(lf):'아직 없음'}</b><p>${stale?'일주일에 한 번은 파일로도 받아 두세요. 어떤 일이 생겨도 이 파일 하나로 되살릴 수 있어요.':'좋아요. 파일 백업이 최신이에요.'}</p><button class="btn pri sm" type="button" data-ex="json">JSON 파일로 저장</button></div>
  </div>`}
 async function renderBackupTab(box){let a=null,err=false;try{a=bkSrc==='cloud'?(await cloudList())||[]:await snapList()}catch{err=true}if(bkSrc==='local'&&a)BK.localCount=a.length;else if(BK.localCount==null)snapList().then(x=>{BK.localCount=x.length}).catch(()=>{});
@@ -2047,7 +2215,7 @@ async function impApply(){const items=impItems||[];if(!items.length)return;const
 const IMP_GUIDE=`너는 장편소설 원고를 구조 정리하는 편집 보조야. 아래 화들의 원고를 읽고, 작가가 기획 도구에 넣을 정보를 JSON으로만 답해. 원고에 없는 내용은 지어내지 말고 비워 둬.`;
 async function runImpAI(){if(!IMPQ.queue.length){IMPQ.run=false;renderImpOut();return}
  if(SAMPLE===undefined)SAMPLE=window.claude?.use?await window.claude.use('sample').catch(()=>null):null;
- if(!SAMPLE?.json){IMPQ.log.push({t:'Claude에 연결할 수 없어요. 왼쪽 아래 "Claude 키"에서 API 키를 넣어 주세요. 화 나누기와 글자 수는 이미 저장됐어요.',err:true});IMPQ.run=false;renderImpOut();return}
+ if(!SAMPLE?.json){IMPQ.log.push({t:'웹사이트에서는 자동 채우기를 쓰지 않아요. 화 나누기와 글자 수는 저장됐어요. 각 장을 Claude와 상의하려면 오른쪽 아래 ✦ 버튼을 쓰세요.',err:true});IMPQ.run=false;renderImpOut();return}
  IMPQ.run=true;renderImpOut();
  while(IMPQ.queue.length&&IMPQ.run){const batch=[];let size=0;while(IMPQ.queue.length&&batch.length<3){const id=IMPQ.queue[0],t=IMPQ.texts[id]||'';if(batch.length&&size+Math.min(t.length,9000)>22000)break;batch.push(IMPQ.queue.shift());size+=Math.min(t.length,9000)}
   const eps=batch.map(id=>S.eps.find(e=>e.id===id)).filter(Boolean);if(!eps.length)continue;
@@ -2458,6 +2626,367 @@ $('#v-serial').addEventListener('input',e=>{const t=e.target;if(t.dataset.sub){m
 $('#v-serial').addEventListener('change',e=>{const t=e.target;if(t.dataset.sck){mark(true);const s={...(S.meta.sub||{})};s.checks={...(s.checks||{}),[t.dataset.sck]:t.checked};S.meta.sub=s;commit({noLists:true})}});
 /* context: tell Claude which workflow */
 {const a=genreCtx;genreCtx=function(){let s=a();if(mk()==='us'){const sub=S.meta.sub||{};s+=`\n[작업 방식] 미국: 완결 원고를 쓴 뒤 투고(에이전트·출판사) 또는 자가출판. 연재 일정이나 비축분 대신 권별 단어 수, 퇴고, 투고 준비가 중요. 투고 준비: 쿼리 ${sub.query?'작성 중':'없음'}, 시놉시스 ${sub.synopsis?'작성 중':'없음'}, 비교작 ${sub.comps?'있음':'없음'}.`}else s+=`\n[작업 방식] 한국: 화 단위로 쓰면서 연재. 업로드 일정, 비축분, 매 화 훅과 보상 주기가 중요.`;return s}}
+
+/* ================= v9 · website: library, safe storage, lock, setup coach, story map, flow check, knowledge ================= */
+const HOUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.6 12 3.8l8.5 6.8"/><path d="M5.8 9v10.2c0 .5.4.8.8.8H10v-5.2h4V20h3.4c.4 0 .8-.3.8-.8V9"/></svg>';
+const ago2=t=>{if(!t)return'없음';const s=(Date.now()-t)/1000;return s<60?'방금':s<3600?Math.floor(s/60)+'분 전':s<86400?Math.floor(s/3600)+'시간 전':Math.floor(s/86400)+'일 전'};
+const LIBK='na-lib-v1',BKP='na-book-';
+let LIB={cur:null,books:[],trash:[],chatUrl:'',navc:false,lastAll:0,lastFolder:0,folderName:''};
+try{const l=JSON.parse(localStorage.getItem(LIBK)||'null');if(l&&Array.isArray(l.books))LIB={...LIB,...l}}catch{}
+LIB.trash=Array.isArray(LIB.trash)?LIB.trash:[];
+
+/* ---------- IndexedDB mirror (second copy of every book) ---------- */
+let NADB=null;
+function nadb(){if(NADB)return NADB;NADB=new Promise(res=>{try{const r=indexedDB.open('na-store',1);r.onupgradeneeded=()=>{const d=r.result;['books','kv'].forEach(s=>{if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id'})})};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch{res(null)}});return NADB}
+async function naPut(st,o){const d=await nadb();if(!d)return false;return new Promise(r=>{try{const t=d.transaction(st,'readwrite');t.objectStore(st).put(o);t.oncomplete=()=>r(true);t.onerror=t.onabort=()=>r(false)}catch{r(false)}})}
+async function naGet(st,id){const d=await nadb();if(!d)return null;return new Promise(r=>{try{const q=d.transaction(st).objectStore(st).get(id);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)}catch{r(null)}})}
+async function naAll(st){const d=await nadb();if(!d)return[];return new Promise(r=>{try{const q=d.transaction(st).objectStore(st).getAll();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([])}catch{r([])}})}
+async function naDel(st,id){const d=await nadb();if(!d)return;return new Promise(r=>{try{const t=d.transaction(st,'readwrite');t.objectStore(st).delete(id);t.oncomplete=t.onerror=()=>r()}catch{r()}})}
+
+const saveLib=()=>{try{localStorage.setItem(LIBK,JSON.stringify(LIB))}catch{}naPut('kv',{id:'lib',v:JSON.parse(JSON.stringify(LIB)),ts:Date.now()})};
+const bookInfo=s=>({title:s.meta.title||'',market:s.meta.market||'',preset:s.meta.preset||'',eps:s.eps.length,words:s.eps.reduce((a,e)=>a+(+e.words||0),0),target:+s.meta.target||0});
+const readLS=id=>{try{const r=JSON.parse(localStorage.getItem(BKP+id)||'null');return r&&r.S&&Array.isArray(r.S.eps)?r:null}catch{return null}};
+async function readBook(id){const a=readLS(id),b=await naGet('books',id);if(a&&b)return (b.ts||0)>(a.ts||0)?{ts:b.ts,S:b.S,from:'idb'}:{...a,from:'ls'};return a?{...a,from:'ls'}:b?{ts:b.ts,S:b.S,from:'idb'}:null}
+let saveFail=false;
+function saveBook(){if(!LIB.cur||isSample)return;const ts=Date.now();let ok=true;
+ try{localStorage.setItem(BKP+LIB.cur,JSON.stringify({ts,S}))}catch{ok=false}
+ let copy;try{copy=JSON.parse(JSON.stringify(S))}catch{copy=null}
+ naPut('books',{id:LIB.cur,ts,S:copy}).then(r=>{saveFail=!ok&&!r;if(saveFail){setSt('⚠ 저장 실패 · 백업 파일을 지금 저장하세요');toast('저장 공간 문제로 저장하지 못했어요. My page에서 백업 파일을 저장해 주세요')}else setSt(ok&&r?'Saved · 2 copies':'Saved')});
+ const b=LIB.books.find(x=>x.id===LIB.cur);if(b)Object.assign(b,bookInfo(S),{updated:ts});saveLib();folderSoon()}
+{const a=sync;sync=function(){a();saveBook()}}
+addEventListener('pagehide',()=>{try{clearTimeout(syncT);if(dirty&&LIB.cur&&!isSample)localStorage.setItem(BKP+LIB.cur,JSON.stringify({ts:Date.now(),S}))}catch{}});
+
+/* migrate the single-story save into the library (never drop data) */
+if(!localStorage.getItem(LIBK)){try{const l=JSON.parse(localStorage.getItem(LS)||'null');if(l?.S&&!l.sample&&Array.isArray(l.S.eps)){const id=nid('b'),ts=Date.now();localStorage.setItem(BKP+id,JSON.stringify({ts,S:l.S}));LIB.books.push({id,created:ts,updated:ts,...bookInfo(normalize(l.S))});LIB.cur=id}}catch{}saveLib()}
+if(LIB.cur&&!LIB.books.some(b=>b.id===LIB.cur))LIB.cur=null;
+{const r=LIB.cur?readLS(LIB.cur):null;if(r){S=normalize(r.S);isSample=false}else{S=normalize(blankStory());isSample=true}}
+const hasBook=()=>!!LIB.cur&&!isSample;
+if(!hasBook())view='library';
+/* recover from the IndexedDB copy if it is newer or the browser copy is gone */
+(async()=>{const st=await naGet('kv','lib');if(st?.v&&Array.isArray(st.v.books)){let add=0;for(const b of st.v.books)if(!LIB.books.some(x=>x.id===b.id)&&!LIB.trash.some(x=>x.id===b.id)){LIB.books.push(b);add++}if(add){saveLib();toast(`보관된 사본에서 작품 ${add}개를 되찾았어요`);renderLibrary()}}
+ for(const b of LIB.books){const a=readLS(b.id),c=await naGet('books',b.id);if(!a&&c){try{localStorage.setItem(BKP+b.id,JSON.stringify({ts:c.ts,S:c.S}))}catch{}}}
+ if(LIB.cur){const r=await readBook(LIB.cur);if(r&&r.from==='idb'&&r.S){S=normalize(r.S);isSample=false;fixSel();renderAll();toast('가장 최근 사본으로 열었어요')}}
+ try{if(navigator.storage?.persist){LIB.persisted=await navigator.storage.persisted()||await navigator.storage.persist();saveLib()}}catch{}
+ await folderLoad();renderLibrary()})();
+
+function openBook(id){if(id===LIB.cur&&hasBook()){go('overview');return}
+ if(hasBook()){clearTimeout(syncT);sync()}
+ readBook(id).then(r=>{if(!r){toast('이 작품 데이터를 찾지 못했어요. 백업 파일에서 불러와 주세요');return}
+  LIB.cur=id;saveLib();S=normalize(r.S);isSample=false;dirty=false;undo.length=0;undoBtns();sel={e:null,c:null,f:null,a:null};edMode='ep';closePanel();fixSel();BK.lastHash='';
+  document.documentElement.classList.remove('nobook');renderAll();go('overview');toast(`「${S.meta.title||'제목 없음'}」을 열었어요`)})}
+function createBook(meta){if(hasBook()){clearTimeout(syncT);sync()}
+ const id=nid('b'),ts=Date.now();S=normalize({meta:{title:'',genre:'',logline:'',target:0,...meta},chars:[],eps:[],fores:[],arcs:[],world:[],events:[],questions:[],ideas:[]});
+ isSample=false;LIB.cur=id;LIB.books.unshift({id,created:ts,updated:ts,...bookInfo(S)});undo.length=0;undoBtns();sel={e:null,c:null,f:null,a:null};edMode='ep';closePanel();fixSel();dirty=true;
+ document.documentElement.classList.remove('nobook');saveBook();renderAll();go('overview');toast('새 소설을 시작했어요 ✦')}
+async function trashBook(id){const b=LIB.books.find(x=>x.id===id);if(!b)return;
+ const ok=await confirmBox('휴지통으로 옮길까요?',`<p>「${esc(b.title||'제목 없음')}」을 휴지통으로 옮겨요. 데이터는 지워지지 않고, My page의 휴지통에서 언제든 되살릴 수 있어요.</p>`,'휴지통으로');if(!ok)return;
+ if(id===LIB.cur){clearTimeout(syncT);sync();LIB.cur=null;S=normalize(blankStory());isSample=true}
+ LIB.books=LIB.books.filter(x=>x.id!==id);LIB.trash.unshift({...b,deleted:Date.now()});saveLib();renderAll();go('library')}
+function restoreBook(id){const b=LIB.trash.find(x=>x.id===id);if(!b)return;LIB.trash=LIB.trash.filter(x=>x.id!==id);delete b.deleted;LIB.books.unshift(b);saveLib();renderLibrary();toast('되살렸어요')}
+async function purgeBook(id){const b=LIB.trash.find(x=>x.id===id);if(!b)return;
+ const ok=await confirmBox('영원히 지울까요?',`<p>「${esc(b.title||'제목 없음')}」을 이 브라우저에서 완전히 지워요. 되돌릴 수 없어요. 먼저 백업 파일을 저장해 두는 걸 권해요.</p>`,'영원히 지우기',true);if(!ok)return;
+ LIB.trash=LIB.trash.filter(x=>x.id!==id);try{localStorage.removeItem(BKP+id)}catch{}await naDel('books',id);saveLib();renderLibrary()}
+async function dupBook(id){const r=await readBook(id);if(!r)return;const nid2=nid('b'),ts=Date.now(),s=JSON.parse(JSON.stringify(r.S));s.meta.title=(s.meta.title||'제목 없음')+' (사본)';
+ try{localStorage.setItem(BKP+nid2,JSON.stringify({ts,S:s}))}catch{}await naPut('books',{id:nid2,ts,S:s});LIB.books.unshift({id:nid2,created:ts,updated:ts,...bookInfo(normalize(s))});saveLib();renderLibrary();toast('사본을 만들었어요')}
+
+/* ---------- whole-library backup files ---------- */
+async function libraryJson(){if(hasBook())saveBook();const books=[];for(const b of LIB.books){const r=await readBook(b.id);if(r)books.push({id:b.id,info:b,story:r.S})}
+ return JSON.stringify({app:'Novel Atelier',kind:'library',v:1,saved:new Date().toISOString(),books},null,1)}
+const fsafe=s=>String(s||'제목없음').replace(/[\\/:*?"<>|]+/g,' ').trim().slice(0,40)||'제목없음';
+async function saveAllFile(){const s=await libraryJson();dlFallback('NovelAtelier_전체백업_'+today()+'.json',s);LIB.lastAll=Date.now();saveLib();renderLibrary();toast('전체 백업 파일을 저장했어요')}
+async function importFile(file){let o;try{o=JSON.parse(await file.text())}catch{toast('JSON 파일을 읽지 못했어요');return}
+ const list=o?.kind==='library'&&Array.isArray(o.books)?o.books.map(b=>b.story):[o?.story||o?.S||o];let n=0;
+ for(const st of list){try{const s=normalize(pickStory(JSON.parse(JSON.stringify(st))));const id=nid('b'),ts=Date.now();localStorage.setItem(BKP+id,JSON.stringify({ts,S:s}));await naPut('books',{id,ts,S:s});LIB.books.unshift({id,created:ts,updated:ts,...bookInfo(s)});n++}catch{}}
+ saveLib();renderLibrary();toast(n?`작품 ${n}개를 불러왔어요. 기존 작품은 그대로예요`:'Novel Atelier 백업 파일이 아니에요')}
+
+/* ---------- automatic backup into a folder (Chrome/Edge on PC) ---------- */
+let FOLDER=null,folderT=0,folderLast=0,folderNeeds=false;
+async function folderLoad(){const r=await naGet('kv','folder');if(r?.h){FOLDER=r.h;folderNeeds=!(await folderOk(false))}}
+async function folderOk(ask){if(!FOLDER)return false;try{let p=await FOLDER.queryPermission({mode:'readwrite'});if(p==='granted')return true;if(ask)return (await FOLDER.requestPermission({mode:'readwrite'}))==='granted'}catch{}return false}
+async function folderPick(){if(!window.showDirectoryPicker){toast('이 브라우저는 폴더 자동 백업을 못 해요. PC의 Chrome이나 Edge에서 연결해 주세요');return}
+ try{const h=await showDirectoryPicker({id:'na-backup',mode:'readwrite'});FOLDER=h;folderNeeds=false;await naPut('kv',{id:'folder',h});LIB.folderName=h.name;saveLib();await folderWrite(true);renderLibrary();toast('백업 폴더를 연결했어요')}catch{}}
+async function folderReconnect(){if(await folderOk(true)){folderNeeds=false;await folderWrite(true);renderLibrary();toast('백업 폴더를 다시 연결했어요')}}
+async function folderOff(){FOLDER=null;await naDel('kv','folder');LIB.folderName='';saveLib();renderLibrary()}
+function folderSoon(){if(!FOLDER||folderNeeds)return;clearTimeout(folderT);folderT=setTimeout(()=>folderWrite(false),Math.max(3000,60000-(Date.now()-folderLast)))}
+async function writeTo(dir,name,text){const fh=await dir.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(text);await w.close()}
+async function folderWrite(all){if(!FOLDER)return;if(!(await folderOk(false))){folderNeeds=true;renderLibrary();return}folderLast=Date.now();
+ try{const d=today(),books=all?LIB.books.map(b=>b.id):[LIB.cur].filter(Boolean);const daily=await FOLDER.getDirectoryHandle('날짜별',{create:true});
+  for(const id of books){const r=id===LIB.cur&&hasBook()?{S}:await readBook(id);if(!r)continue;const nm=fsafe(r.S.meta.title)+'_'+id.slice(2,6);const txt=JSON.stringify({app:'Novel Atelier',kind:'book',saved:new Date().toISOString(),story:r.S},null,1);
+   await writeTo(FOLDER,nm+'.json',txt);await writeTo(daily,nm+'_'+d+'.json',txt)}
+  LIB.lastFolder=Date.now();saveLib()}catch(e){folderNeeds=true}}
+
+/* ---------- lock: only you on this device ---------- */
+const LOCKK='na-lock';
+const lockCfg=()=>{try{return JSON.parse(localStorage.getItem(LOCKK)||'null')}catch{return null}};
+async function pinHash(pin,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:210000,hash:'SHA-256'},k,256);return btoa(String.fromCharCode(...new Uint8Array(b)))}
+function showLock(){const c=lockCfg();if(!c)return;document.documentElement.classList.add('locked');const L=$('#lockScr');L.hidden=false;L.innerHTML=`<form class="lockbox" id="lockF"><div class="lockic">${HOUSE}</div><h2>Novel Atelier</h2><p>잠겨 있어요. 비밀번호를 입력해 주세요.</p><input type="password" id="lockP" autocomplete="current-password" aria-label="비밀번호"><button class="btn pri" type="submit">열기</button><button class="btn link" type="button" id="lockForgot">비밀번호를 잊었어요</button><p class="note" id="lockMsg"></p></form>`;
+ setTimeout(()=>$('#lockP')?.focus(),50);let fails=0;
+ $('#lockF').onsubmit=async e=>{e.preventDefault();const v=$('#lockP').value;if(!v)return;const ok=(await pinHash(v,c.salt))===c.hash||(c.rec&&(await pinHash(v.trim().toUpperCase(),c.salt))===c.rec);
+  if(ok){sessionStorage.setItem('na-unlocked','1');L.hidden=true;L.innerHTML='';document.documentElement.classList.remove('locked');if((await pinHash(v.trim().toUpperCase(),c.salt))===c.rec&&(await pinHash(v,c.salt))!==c.hash)setTimeout(()=>{toast('복구 코드로 열었어요. 새 비밀번호를 정해 주세요');openLockSetup()},400)}
+  else{fails++;$('#lockMsg').textContent='비밀번호가 맞지 않아요.';$('#lockP').value='';const b=$('#lockF button[type=submit]');b.disabled=true;setTimeout(()=>b.disabled=false,Math.min(30000,600*2**fails))}};
+ $('#lockForgot').onclick=()=>{$('#lockMsg').textContent='잠금을 켤 때 받은 복구 코드(8자리)를 비밀번호 칸에 넣으면 열려요.'}}
+function openLockSetup(){const c=lockCfg();const b=modal(`<h3>${c?'잠금 바꾸기':'잠금 켜기'}</h3><p class="note">이 기기에서 사이트를 열 때마다 비밀번호를 물어요. 창을 닫으면 다시 잠겨요.</p>
+ <label class="f"><span>새 비밀번호 (4자 이상)</span><input type="password" id="lk1" autocomplete="new-password"></label><label class="f"><span>한 번 더</span><input type="password" id="lk2" autocomplete="new-password"></label>
+ <div class="btns end">${c?'<button class="btn del" type="button" data-lk="off">잠금 끄기</button>':''}<button class="btn" type="button" data-lk="x">취소</button><button class="btn pri" type="button" data-lk="ok">저장</button></div>`);
+ b.onclick=async e=>{const t=e.target.closest('[data-lk]');if(!t)return;const k=t.dataset.lk;if(k==='x'){closeModal();return}
+  if(k==='off'){localStorage.removeItem(LOCKK);closeModal();renderLibrary();toast('잠금을 껐어요');return}
+  const p1=$('#lk1').value,p2=$('#lk2').value;if(p1.length<4){toast('4자 이상으로 정해 주세요');return}if(p1!==p2){toast('두 비밀번호가 달라요');return}
+  const salt=crypto.getRandomValues(new Uint32Array(4)).join('-');const rec=Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join('');
+  localStorage.setItem(LOCKK,JSON.stringify({salt,hash:await pinHash(p1,salt),rec:await pinHash(rec,salt)}));sessionStorage.setItem('na-unlocked','1');
+  modal(`<h3>복구 코드</h3><p>비밀번호를 잊었을 때 이 코드로 열 수 있어요. 지금 한 번만 보여 드려요. 메모 앱이나 종이에 적어 두세요.</p><p class="reccode">${rec}</p><div class="btns end"><button class="btn pri" type="button" onclick="closeModal()">적어 뒀어요</button></div>`);renderLibrary()}}
+function lockNow(){if(!lockCfg()){openLockSetup();return}sessionStorage.removeItem('na-unlocked');showLock()}
+
+/* ---------- Claude: copy the story + question, open the writer's own Claude chat ---------- */
+function syncCopy(text){let ok=false;const t=document.createElement('textarea');t.value=text;t.setAttribute('readonly','');t.style.cssText='position:fixed;top:-1000px;opacity:0';document.body.appendChild(t);t.select();try{ok=document.execCommand('copy')}catch{}t.remove();if(!ok)try{navigator.clipboard?.writeText(text);ok=true}catch{}return ok}
+const chatUrl=()=>{const u=String(LIB.chatUrl||'').trim();return /^https:\/\/claude\.ai\//.test(u)?u:'https://claude.ai/new'};
+function claudePrompt(q){return `${GUIDE}\n\n=== 현재 작품 구조 ===\n${context()}\n=== 끝 ===\n\n작가의 질문: ${q||'(여기에 질문을 적어 주세요)'}`}
+askAI=async function(q){q=String(q||'').trim();const ok=syncCopy(claudePrompt(q));window.open(chatUrl(),'_blank','noopener');
+ toast(ok?'질문과 작품 정보를 복사했어요. Claude 채팅 칸에 붙여넣기(Ctrl+V · ⌘V) 하세요':'복사하지 못했어요. 다시 눌러 주세요')};
+function copyCtxOnly(){const ok=syncCopy(`${GUIDE}\n\n=== 현재 작품 구조 ===\n${context()}\n=== 끝 ===`);toast(ok?'작품 정보를 복사했어요':'복사하지 못했어요')}
+
+/* ---------- shell: library view, collapsible nav, Claude corner button ---------- */
+VIEWS.push('library');VIEW_T.library='My page';
+document.documentElement.classList.toggle('navc',!!LIB.navc);
+$('#navC').addEventListener('click',()=>{LIB.navc=!LIB.navc;saveLib();document.documentElement.classList.toggle('navc',LIB.navc);setTimeout(()=>{renderMap()},260)});
+document.querySelectorAll('#nav button').forEach(b=>{if(!b.title)b.title=[...b.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent.trim()).join(' ')});
+$('#fab').hidden=true;
+const railToggle=o=>{const r=$('#rail');const on=o??!r.classList.contains('open');r.classList.toggle('open',on);$('#naFab').setAttribute('aria-expanded',on)};
+$('#naFab').addEventListener('click',()=>railToggle());
+openRail=function(){railToggle(true)};
+$('#curBook').addEventListener('click',()=>go('library'));
+function renderCurBook(){const c=$('#curBook');if(!c)return;c.innerHTML=hasBook()?`<small>Writing</small><b>${esc(S.meta.title||'제목 없는 소설')}</b>`:`<small>My page</small><b>작품을 골라 주세요</b>`;document.documentElement.classList.toggle('nobook',!hasBook())}
+{const a=renderView;renderView=function(){if(!hasBook()&&view!=='library')view='library';a();if(view==='library')renderLibrary();renderCurBook()}}
+{const a=renderAll;renderAll=function(){a();renderCurBook();renderOvInfo();if(view==='library')renderLibrary()}}
+/* rail becomes a "talk with Claude" sheet */
+$('#rail .rhd div span').textContent='작품 정보를 담아 내 Claude 채팅으로 보내요';
+$('#askB').textContent='복사하고 Claude 열기 ✦';$('#ask').placeholder='예: 8장 다음에 숨 고르기 장면을 넣을까?';
+$('#log').insertAdjacentHTML('beforebegin',`<div class="cl-how"><b>이렇게 써요</b><ol><li>질문을 고르거나 적어요.</li><li>질문과 작품 구조가 함께 복사되고 내 Claude 채팅이 열려요.</li><li>채팅 칸에 붙여넣기만 하면 돼요.</li></ol><button class="btn sm" type="button" id="cpCtx">작품 정보만 복사</button></div>`);
+$('#cpCtx').addEventListener('click',copyCtxOnly);
+$('#askf').insertAdjacentHTML('afterend',`<label class="cl-url"><span>내 Claude 채팅 주소 · 비워 두면 새 채팅</span><input type="text" id="chatU" placeholder="https://claude.ai/chat/…" value="${esc(LIB.chatUrl||'')}"></label>`);
+$('#chatU').addEventListener('change',e=>{const v=e.target.value.trim();if(v&&!/^https:\/\/claude\.ai\//.test(v)){toast('claude.ai 주소만 넣을 수 있어요');e.target.value=LIB.chatUrl||'';return}LIB.chatUrl=v;saveLib();toast('저장했어요')});
+
+/* ---------- My page ---------- */
+function renderLibrary(){const box=$('#libBody');if(!box)return;const lk=lockCfg(),canFolder=!!window.showDirectoryPicker,staleAll=!LIB.lastAll||Date.now()-LIB.lastAll>3*864e5;
+ const card=b=>{const pr=b.target?Math.min(100,Math.round(b.eps/b.target*100)):0,us=b.market==='us';const g=(PRESETS.find(p=>p[0]===b.preset)||['',''])[1];
+  return `<div class="bcard${b.id===LIB.cur&&hasBook()?' cur':''}"><button type="button" class="bopen" data-bo="${b.id}"><span class="btag">${b.market?(us?'🇺🇸 US book':'🇰🇷 한국 연재'):'설정 전'}${g?' · '+esc(g):''}</span><b>${esc(b.title||'제목 없는 소설')}</b>
+   <span class="bmeta">${b.eps}${us?'장':'화'}${b.target?' / '+b.target:''} · ${(+b.words||0).toLocaleString()}${us?' words':'자'}</span><span class="tube" style="--p:${pr}%"><i></i></span><span class="bmeta">마지막 수정 ${ago2(b.updated)}</span></button>
+   <div class="bact"><button class="btn sm" type="button" data-bd="${b.id}">사본</button><button class="btn sm" type="button" data-bt="${b.id}">휴지통</button></div></div>`};
+ box.innerHTML=`<div class="libgrid">
+ <div class="libmain"><div class="bgrid"><button type="button" class="bnew" id="newBookB"><span>＋</span><b>새로운 소설 쓰기</b><em>제목부터 하나씩, 시장과 장르에 맞춰 같이 설계해요</em></button>${LIB.books.map(card).join('')}</div>
+  ${LIB.trash.length?`<details class="trash"><summary>휴지통 · ${LIB.trash.length}</summary>${LIB.trash.map(b=>`<div class="trow"><span>${esc(b.title||'제목 없음')} <em>${ago2(b.deleted)} 옮김</em></span><button class="btn sm" type="button" data-br="${b.id}">되살리기</button><button class="btn sm del" type="button" data-bx="${b.id}">영원히 지우기</button></div>`).join('')}</details>`:''}</div>
+ <aside class="libside">
+  <section class="lpanel"><h2>Data safety · 저장</h2>
+   <ul class="safe"><li><i class="${saveFail?'no':'ok'}"></i><span><b>이중 저장</b>바꿀 때마다 이 브라우저의 두 곳(로컬 저장소·IndexedDB)에 따로 저장해요.</span></li>
+   <li><i class="${LIB.persisted?'ok':'no'}"></i><span><b>영구 저장 ${LIB.persisted?'허용됨':'요청 중'}</b>${LIB.persisted?'브라우저가 공간이 부족해도 지우지 않아요.':'홈 화면에 추가해서 쓰면 더 안전해요. 특히 iPhone Safari는 오래 안 열면 지울 수 있어요.'}</span></li>
+   <li><i class="${FOLDER&&!folderNeeds?'ok':'no'}"></i><span><b>자동 폴더 백업</b>${FOLDER?(folderNeeds?`「${esc(LIB.folderName)}」 폴더 권한을 다시 허용해 주세요.`:`「${esc(LIB.folderName)}」에 1분마다, 날짜별로 저장 중 · ${ago2(LIB.lastFolder)}`):canFolder?'iCloud·Google Drive·Dropbox 폴더를 고르면 클라우드에도 자동으로 남아요.':'PC의 Chrome·Edge에서 쓸 수 있어요.'}</span></li>
+   <li><i class="${staleAll?'no':'ok'}"></i><span><b>전체 백업 파일</b>마지막 저장 ${ago2(LIB.lastAll)}${staleAll?' · 3일에 한 번은 저장해 두세요':''}</span></li></ul>
+   <div class="btns">${FOLDER?(folderNeeds?'<button class="btn pri sm" type="button" id="fdRe">폴더 다시 연결</button>':'<button class="btn sm" type="button" id="fdNow">지금 폴더에 저장</button>')+'<button class="btn sm" type="button" id="fdOff">연결 끊기</button>':canFolder?'<button class="btn pri sm" type="button" id="fdPick">백업 폴더 연결</button>':''}<button class="btn sm${staleAll&&!FOLDER?' pri':''}" type="button" id="allSave">전체 백업 파일 저장</button><label class="btn sm">백업 불러오기<input type="file" accept=".json,application/json" id="libImp" hidden></label></div>
+   <p class="note">불러오기는 기존 작품을 덮어쓰지 않고 새 작품으로 추가해요. 화마다 자동 스냅샷도 남아서 Files에서 되돌릴 수 있어요.</p></section>
+  <section class="lpanel"><h2>Privacy · 잠금</h2><p class="note">소설은 서버가 아니라 이 기기 브라우저에만 저장돼요. 다른 사람이 주소로 들어와도 빈 화면만 보여요. 이 기기에서도 나만 열도록 잠금을 걸 수 있어요.</p>
+   <div class="btns">${lk?'<button class="btn sm" type="button" id="lkNow">지금 잠그기</button><button class="btn sm" type="button" id="lkSet">비밀번호 바꾸기·끄기</button>':'<button class="btn pri sm" type="button" id="lkSet">잠금 켜기</button>'}</div></section>
+ </aside></div>`}
+$('#v-library').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+ if(t.id==='newBookB')return openSetup(true);if(d.bo)return openBook(d.bo);if(d.bt)return trashBook(d.bt);if(d.bd)return dupBook(d.bd);if(d.br)return restoreBook(d.br);if(d.bx)return purgeBook(d.bx);
+ if(t.id==='fdPick')return folderPick();if(t.id==='fdRe')return folderReconnect();if(t.id==='fdOff')return folderOff();if(t.id==='fdNow')return folderWrite(true).then(()=>{renderLibrary();toast('폴더에 저장했어요')});
+ if(t.id==='allSave')return saveAllFile();if(t.id==='lkSet')return openLockSetup();if(t.id==='lkNow')return lockNow()});
+$('#v-library').addEventListener('change',e=>{if(e.target.id==='libImp'&&e.target.files[0]){importFile(e.target.files[0]);e.target.value=''}});
+$('#libNew').addEventListener('click',()=>openSetup(true));
+
+/* ---------- setup coach ---------- */
+const LENS={
+ us:{general:[['novella','Novella','20,000–40,000 words','짧은 이야기, 외전, 시리즈 사이 단편.',30000,3000],['std','Standard novel','80,000–100,000 words','데뷔작 투고에서 가장 무난한 길이예요.',90000,3000,1],['long','Long novel','100,000–120,000 words','세계관 설명이 많은 장르에서 받아들여져요.',110000,3200]],
+  romance:[['short','Short romance','50,000–70,000 words','짧은 시리즈 로맨스(카테고리)와 노벨라 쪽 분량.',60000,2500],['std','Contemporary romance','70,000–90,000 words','단독 로맨스에서 가장 흔한 범위예요.',80000,2800,1],['long','Long romance','90,000–100,000 words','서브플롯과 조연이 많은 로맨스.',95000,3000]],
+  fantasy:[['std','Romantasy','90,000–120,000 words','세계관과 로맨스를 함께 세우는 분량. 데뷔 투고는 12만 이하가 안전해요.',105000,3000,1],['long','Epic romantasy','120,000–150,000 words','시리즈 후속권이나 기성 작가에게 많아요. 데뷔 투고엔 부담이 커요.',135000,3300]],
+  dark:[['std','Dark romance','70,000–100,000 words','자가출판이 강한 장르. 권별 8~10만 단어가 흔해요.',85000,2800,1],['long','Long dark romance','100,000–120,000 words','관계와 사건을 길게 끌고 가는 단권.',110000,3000]]},
+ kr:{general:[['short','단편 연재','25–50화','한 권(약 25화) 안팎. 공모전이나 짧은 기획에 맞아요.',40],['mid','중편 연재','100–150화','주 5회 연재로 5~7개월. 첫 완결작으로 좋아요.',120,0,1],['long','장편 연재','200–300화 이상','유료 장기 연재. 아크를 계단처럼 쌓는 설계가 필요해요.',250]]}};
+const lensFor=(m,g)=>m==='kr'?LENS.kr.general:g==='romance'?LENS.us.romance:g==='darkromance'?LENS.us.dark:['romantasy','rofan','darkrofan'].includes(g)?LENS.us.fantasy:LENS.us.general;
+const STRUCT={
+ three:{n:'3막 구조',en:'Three-act',d:'설정(약 25%) → 대립(약 50%) → 해결(약 25%). 어떤 장르에도 맞는 기본 뼈대예요.',best:'모든 장르 · 처음 설계할 때',b:[['Hook · 오프닝',0,3],['Inciting incident · 사건의 시작',.1,5],['Plot point 1 · 1막 전환',.25,6],['Midpoint · 중간 반전',.5,7],['Plot point 2 · 최저점',.75,8],['Climax · 클라이맥스',.9,10],['Resolution · 결말',1,4]]},
+ cat:{n:'Save the Cat',en:'15 beats',d:'비트마다 위치(%)가 정해져 있어서 페이싱을 점검하기 좋아요. 미국 상업 소설에서 널리 써요.',best:'미국 상업·장르 소설',b:[['Opening image',0,3],['Catalyst',.1,5],['Debate',.15,4],['Break into Two',.2,6],['B Story',.22,4],['Fun and Games',.3,5],['Midpoint',.5,7],['Bad Guys Close In',.6,7],['All Is Lost',.75,8],['Dark Night of the Soul',.8,6],['Break into Three',.85,8],['Finale',.9,10],['Final image',1,4]]},
+ rtb:{n:'로맨스 4단계',en:'Romancing the Beat',d:'두 사람의 결핍 → 사랑에 빠짐 → 물러섬과 이별 위기 → 사랑을 위해 싸움. 로맨스 독자가 기대하는 감정 순서를 지켜요.',best:'로맨스 · 로판 · 로맨타지',b:[['Setup · 두 사람의 결핍',0,3],['Meet · 만남',.08,5],['No way · 거부와 끌림',.15,5],['Adhesion · 붙어 있어야 하는 이유',.22,6],['Falling · 깊어짐',.35,6],['Midpoint · 첫 고백·가짜 승리',.5,7],['Retreat · 물러섬',.65,7],['Breakup · 최대 위기',.75,9],['Grand gesture · 사랑을 위해 싸움',.88,10],['HEA · 결말',1,4]]},
+ kstj:{n:'기승전결',en:'4-part',d:'발단 → 전개 → 전환·절정 → 결말. 한국 독자에게 익숙하고, 부(아크)마다 반복하기 좋아요.',best:'한국 장편 · 아크별 설계',b:[['기 · 발단',0,3],['승 · 전개',.25,5],['전 · 전환·절정',.6,9],['결 · 결말',.85,5]]},
+ ladder:{n:'연재형 아크 사다리',en:'Serial arcs',d:'15~30화짜리 작은 아크를 계단처럼 쌓아요. 아크마다 목표·위기·보상이 있고 판이 점점 커져요. 매 화 엔딩 훅, 3~5화마다 보상이 핵심이에요.',best:'한국 웹소설 장기 연재',b:[['1아크 · 세계와 목표',0,6],['첫 큰 보상',.08,7],['2아크 · 판이 커짐',.2,6],['중반 대전환',.5,8],['3아크 · 최대 적',.7,8],['최종 아크 · 클라이맥스',.88,10],['완결',1,4]]},
+ hero:{n:'영웅의 여정',en:'Hero’s journey',d:'일상 → 부름 → 문턱 → 시련 → 보상 → 귀환. 성장과 모험을 크게 그릴 때 좋아요.',best:'판타지 · 모험 · 성장물',b:[['Ordinary world · 일상',0,2],['Call · 모험의 부름',.1,5],['Threshold · 문턱 넘기',.25,6],['Tests · 시험과 동료',.35,5],['Ordeal · 시련',.5,8],['Reward · 보상',.6,6],['Road back · 귀환길',.75,7],['Resurrection · 최종 시험',.9,10],['Return · 귀환',1,4]]},
+ seven:{n:'7포인트 구조',en:'Seven-point',d:'결말부터 거꾸로 설계해요. 시작과 끝의 대비가 분명해져서 플롯이 단단해져요.',best:'스릴러 · 미스터리 · 플롯 중심',b:[['Hook',0,3],['Plot turn 1',.2,6],['Pinch 1',.35,6],['Midpoint',.5,7],['Pinch 2',.65,8],['Plot turn 2',.8,8],['Resolution',1,6]]}};
+const recStruct=(m,g)=>['romance','darkromance','romantasy','rofan','darkrofan'].includes(g)?(m==='kr'&&['rofan','darkrofan'].includes(g)?'ladder':'rtb'):m==='kr'?'kstj':'three';
+const beatsOf=(s=S)=>(STRUCT[s.meta.structure]||null)?.b||[];
+const unitN=()=>mk()==='us'?'장':'화';
+const beatAt=(i,s=S)=>{const B=beatsOf(s),tg=+s.meta.target||0;if(!B.length||!tg)return null;const p=(i+1)/tg;let cur=B[0];for(const b of B)if(b[1]<=p+1e-9)cur=b;return cur};
+const beatCh=b=>Math.max(1,Math.round(b[1]*(+S.meta.target||0)));
+const expectT=i=>{const B=beatsOf(),tg=+S.meta.target||0;if(!B.length||!tg)return null;const p=i/(tg-1||1);for(let k=0;k<B.length-1;k++){const a=B[k],b=B[k+1];if(p>=a[1]&&p<=b[1]){const r=(p-a[1])/((b[1]-a[1])||1);return a[2]+(b[2]-a[2])*r}}return B.at(-1)[2]};
+
+openSetup=function(isNew){const m=isNew?{}:S.meta;const st={title:m.title||'',logline:m.logline||'',market:m.market||'',preset:m.preset||'',len:m.lenKey||'',words:+m.bookWords||0,chw:+m.chWords||0,target:+m.target||0,wt:+m.wordTarget||5000,plan:m.serialPlan||'',pov:m.povStyle||'',ending:m.ending||'',structure:m.structure||''};
+ let step=0;const STEPS=['제목','시장·장르','분량','전개 방식'];
+ const fillLen=()=>{const L=lensFor(st.market,st.preset);let o=L.find(x=>x[0]===st.len);if(!o){o=L.find(x=>x[6])||L[0];st.len=o[0]}if(st.market==='us'){st.words=o[4];st.chw=o[5];st.target=Math.round(o[4]/o[5])}else{st.target=o[4]}};
+ const b=modal('<div id="su"></div>',{wide:true});b.classList.add('coach');
+ const draw=()=>{const us=st.market==='us',rec=recStruct(st.market,st.preset);let body='';
+  if(step===0)body=`<label class="f"><span>Title · 제목</span><input type="text" id="cT" value="${esc(st.title)}" placeholder="아직 없으면 비워 둬도 돼요"></label>
+   <label class="f"><span>Logline · 한 줄 요약</span><textarea id="cL" rows="2" placeholder="누가, 무엇을 원하고, 무엇이 막는가">${esc(st.logline)}</textarea></label>
+   <p class="tip">로그라인은 나중에 써도 돼요. 다만 한 문장으로 말할 수 있으면 길을 잃지 않아요. 예: “몰락한 공녀가 자신을 죽인 황태자와 계약 결혼을 하며 복수를 준비한다.”</p>`;
+  if(step===1)body=`<div class="f"><span>Target market · 어디에 낼까요</span><div class="mkpick">${['kr','us'].map(k=>`<button type="button" data-c-mk="${k}" aria-pressed="${st.market===k}"><b>${MK_INFO[k].flag} ${MK_INFO[k].t}</b><span>${MK_INFO[k].d}</span></button>`).join('')}</div></div>
+   <div class="f"><span>Genre · 장르</span><div class="chips">${PRESETS.map(([k,l])=>`<button type="button" data-c-g="${k}" aria-pressed="${st.preset===k}">${l}</button>`).join('')}</div></div>
+   ${st.market==='us'?`<div class="g2"><div class="f"><span>POV · 시점</span><select id="cPov">${POVS.map(p=>opt(p,p||'나중에 정할게요',st.pov)).join('')}</select></div>${['romance','darkromance','romantasy','rofan','darkrofan'].includes(st.preset)?`<div class="f"><span>Ending · 결말</span><select id="cEnd">${ENDINGS.map(([k,l])=>opt(k,l,st.ending)).join('')}</select></div>`:''}</div><p class="tip">미국 로맨스 독자는 HEA(해피엔딩)나 HFN(희망적 결말)을 장르 약속으로 받아들여요. 요즘 로맨스·로맨타지는 1인칭 현재 시제, 남녀 교차 시점이 흔해요.</p>`:''}`;
+  if(step===2){if(!st.market||!st.preset)body='<p class="tip">앞 단계에서 시장과 장르를 먼저 골라 주세요.</p>';else{const L=lensFor(st.market,st.preset);
+   body=`<p class="tip">${us?'미국 출판에서 흔히 쓰는 분량이에요. 투고할 때 단어 수는 에이전트가 가장 먼저 보는 숫자예요.':'한국 웹소설 연재에서 흔한 규모예요. 유료 연재는 보통 회당 공백 포함 5,000자 안팎을 기준으로 해요.'} <em>업계 관행 기준이고, 플랫폼·출판사마다 달라요.</em></p>
+   <div class="lens">${L.map(o=>`<button type="button" data-c-len="${o[0]}" aria-pressed="${st.len===o[0]}">${o[6]?'<i class="rec">추천</i>':''}<b>${o[1]}</b><strong>${o[2]}</strong><span>${o[3]}</span>${us?`<em>≈ ${Math.round(o[4]/o[5])}장 · 장당 ${o[5].toLocaleString()} words 안팎</em>`:''}</button>`).join('')}</div>
+   ${us?`<div class="g3"><label class="f"><span>Words per book · 권당 단어</span><input type="number" id="cW" step="1000" value="${st.words}"></label><label class="f"><span>Words per chapter · 장당</span><input type="number" id="cCW" step="100" value="${st.chw}"></label><label class="f"><span>Chapters · 장 수</span><input type="number" id="cTg" value="${st.target}"></label></div>`
+   :`<div class="g3"><label class="f"><span>Episodes · 목표 화수</span><input type="number" id="cTg" value="${st.target}"></label><label class="f"><span>Characters / ep · 회당 글자</span><select id="cWT">${[[4000,'4,000자 · 짧게'],[5000,'5,000자 · 유료 연재 표준'],[5500,'5,500자 · 넉넉하게'],[6000,'6,000자 이상']].map(([v,l])=>opt(v,l,st.wt)).join('')}</select></label><label class="f"><span>Upload · 연재 주기</span><select id="cPl">${['','매일','주 5회 (월~금)','주 3회','주 2회'].map(v=>opt(v,v||'나중에 정할게요',st.plan)).join('')}</select></label></div><p class="tip">주 5회 연재라면 시작 전에 20~30화를 비축해 두면 마음이 편해요.</p>`}`}}
+  if(step===3)body=`<p class="tip">어떤 순서로 긴장을 쌓을지 먼저 정해요. 고른 방식은 Story map에 목표 지점으로 표시되고, 장마다 “지금 어디쯤인지”와 권장 텐션을 알려 줘요. 나중에 바꿀 수 있어요.</p>
+   <div class="structs">${Object.entries(STRUCT).map(([k,v])=>`<button type="button" data-c-st="${k}" aria-pressed="${st.structure===k}">${k===rec?'<i class="rec">추천</i>':''}<b>${v.n} <small>${v.en}</small></b><span>${v.d}</span><em>${v.best}</em><div class="bt">${v.b.map(x=>esc(x[0].split(' · ')[0])).join(' → ')}</div></button>`).join('')}</div>
+   <button class="btn link" type="button" data-c="ask">✦ 어떤 방식이 맞을지 Claude와 상의하기</button>`;
+  $('#su').innerHTML=`<div class="chd"><h3>${isNew?'새로운 소설 쓰기':'작품 설정'}</h3><ol class="steps">${STEPS.map((s,i)=>`<li class="${i===step?'on':i<step?'done':''}"><button type="button" data-c-step="${i}">${i+1}. ${s}</button></li>`).join('')}</ol></div><div class="cbody">${body}</div>
+  <div class="btns end"><button class="btn" type="button" data-c="x">취소</button>${step?'<button class="btn" type="button" data-c="back">이전</button>':''}${step<3?'<button class="btn pri" type="button" data-c="next">다음</button>':`<button class="btn pri" type="button" data-c="ok">${isNew?'시작하기':'저장'}</button>`}</div>`};
+ const read=()=>{const v=id=>b.querySelector(id)?.value;if(b.querySelector('#cT'))st.title=v('#cT').trim();if(b.querySelector('#cL'))st.logline=v('#cL').trim();if(b.querySelector('#cPov'))st.pov=v('#cPov');if(b.querySelector('#cEnd'))st.ending=v('#cEnd');
+  if(b.querySelector('#cTg'))st.target=Math.max(1,+v('#cTg')||st.target);if(b.querySelector('#cW'))st.words=+v('#cW')||st.words;if(b.querySelector('#cCW'))st.chw=+v('#cCW')||st.chw;if(b.querySelector('#cWT'))st.wt=+v('#cWT')||5000;if(b.querySelector('#cPl'))st.plan=v('#cPl')};
+ b.oninput=e=>{if(e.target.id==='cW'||e.target.id==='cCW'){read();if(st.chw){st.target=Math.round(st.words/st.chw);const t=b.querySelector('#cTg');if(t)t.value=st.target}}};
+ b.onclick=e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;read();
+  if(d.cMk){st.market=d.cMk;st.len='';if(st.preset)fillLen();draw();return}
+  if(d.cG){st.preset=d.cG;st.len='';if(st.market)fillLen();if(!st.structure||!isNew)0;draw();return}
+  if(d.cLen){st.len=d.cLen;fillLen();draw();return}
+  if(d.cSt){st.structure=d.cSt;draw();return}
+  if(d.cStep){step=+d.cStep;if(step>=2&&st.market&&st.preset&&!st.len)fillLen();draw();return}
+  if(d.c==='x'){closeModal();return}
+  if(d.c==='back'){step--;draw();return}
+  if(d.c==='next'){if(step===1&&(!st.market||!st.preset)){toast('시장과 장르를 골라 주세요');return}step++;if(step===2&&!st.len)fillLen();if(step===3&&!st.structure)st.structure=recStruct(st.market,st.preset);draw();return}
+  if(d.c==='ask'){askAI(`나는 ${st.market==='us'?'미국 출판':'한국 웹소설 연재'}용 ${(PRESETS.find(p=>p[0]===st.preset)||['',''])[1]} 소설을 ${st.target}${st.market==='us'?'장':'화'} 분량으로 쓰려고 해. 로그라인: ${st.logline||'(아직 없음)'}. 3막 구조, Save the Cat, 로맨스 4단계(Romancing the Beat), 기승전결, 연재형 아크 사다리, 영웅의 여정, 7포인트 구조 중 어떤 전개 방식이 이 작품에 효과적일지 장단점과 함께 추천해 줘. 추천 방식으로 장 번호별 주요 지점도 잡아 줘.`);return}
+  if(d.c==='ok'){if(!st.market||!st.preset){step=1;draw();toast('시장과 장르를 골라 주세요');return}if(!st.structure)st.structure=recStruct(st.market,st.preset);
+   const lab=(PRESETS.find(p=>p[0]===st.preset)||['',''])[1],L=lensFor(st.market,st.preset).find(x=>x[0]===st.len);
+   const set={title:st.title,logline:st.logline,market:st.market,preset:st.preset,genre:lab,lenKey:st.len,lenName:L?(st.market==='us'?L[2]:L[1]+' · '+L[2]):'',target:st.target,structure:st.structure,povStyle:st.pov,ending:st.ending};
+   if(st.market==='us'){set.bookWords=st.words;set.chWords=st.chw}else{set.wordTarget=st.wt;set.serialPlan=st.plan}
+   closeModal();if(isNew)createBook(set);else{mark(true);Object.assign(S.meta,set);commit();renderAll();toast('작품 설정을 저장했어요 ✦')}}};
+ draw()};
+{const old=$('#blankB');if(old){const nw=old.cloneNode(true);old.replaceWith(nw);nw.addEventListener('click',()=>openSetup(true))}}
+
+/* ---------- Overview: read-only book card filled by setup ---------- */
+function renderOvInfo(){const box=$('#ovInfo');if(!box)return;const m=S.meta,us=mk()==='us',stc=STRUCT[m.structure];const n=S.eps.length,bt=n?beatAt(n-1):beatsOf()[0];
+ const fact=(k,v)=>`<div class="fact"><span>${k}</span><b>${v||'<em>미정</em>'}</b></div>`;
+ box.innerHTML=`<div class="ovhd"><div><span class="lab">${m.market?(us?'🇺🇸 US book · 완결 후 투고':'🇰🇷 한국 웹소설 · 연재'):'설정 전'}</span><h2 class="btitle">${esc(m.title)||'<em>제목 없음</em>'}</h2></div><button class="btn sm" type="button" id="ovSet">Book setup ✎</button></div>
+ <p class="logl">${esc(m.logline)||'<em>로그라인이 아직 없어요. Book setup에서 한 문장으로 적어 보세요.</em>'}</p>
+ <div class="facts">${fact('Genre',esc(m.genre))}${fact('Length',esc(m.lenName||''))}${fact(us?'Chapters':'Episodes',m.target?`${m.target}${unitN()}`:'')}${fact(us?'Words / book':'글자 / 화',us?(m.bookWords?(+m.bookWords).toLocaleString():''):(m.wordTarget?(+m.wordTarget).toLocaleString()+'자':''))}${fact('Structure',stc?esc(stc.n):'')}${us?fact('POV',esc(m.povStyle||'')):fact('Upload',esc(m.serialPlan||''))}</div>
+ ${stc&&m.target?`<div class="nowbeat"><span>지금 위치</span><b>${n?`${n}${unitN()}까지 · ${esc(bt?.[0]||'')}`:'아직 쓴 장이 없어요'}</b>${(()=>{const nx=beatsOf().find(b=>beatCh(b)>n);return nx?`<em>다음 지점: ${esc(nx[0])} · ${beatCh(nx)}${unitN()} 근처</em>`:''})()}</div>`:''}`;
+ $('#ovSet').onclick=()=>openSetup(false)}
+
+/* ---------- meaningful stat tiles ---------- */
+renderStats=function(){const E=S.eps,n=E.length,m=S.meta,us=mk()==='us',tg=+m.target||0,w=E.reduce((a,e)=>a+(+e.words||0),0);
+ const goal=us?(+m.bookWords||0):(+m.wordTarget||0)*tg;const openF=S.fores.filter(f=>epIdx(f.payoff)<0).length,openQ=S.questions.filter(q=>epIdx(q.answer)<0).length;
+ const drafted=E.filter(e=>stI(e.status)>=2).length;const p=(a,b)=>b?Math.min(100,Math.round(a/b*100)):0;
+ $('#stats').innerHTML=`<div class="tile t1"><span>${us?'Chapters':'Episodes'} planned</span><b>${n}<small> / ${tg||'—'}</small></b><span class="tube" style="--p:${p(n,tg)}%"><i></i></span></div>
+ <div class="tile t2"><span>Drafted · 초고 이상</span><b>${drafted}<small> / ${n||'—'}</small></b><span class="tube" style="--p:${p(drafted,n)}%"><i></i></span></div>
+ <div class="tile t3"><span>${us?'Words':'글자 수'}</span><b>${w?w.toLocaleString():'—'}</b><small class="sub">${goal?`목표 ${goal.toLocaleString()}${us?'':'자'} · ${p(w,goal)}%`:'목표 미정'}</small></div>
+ <div class="tile t4"><span>Open threads · 열린 떡밥</span><b>${openF+openQ}</b><small class="sub">복선 ${openF} · 질문 ${openQ}</small></div>`;
+ document.title=hasBook()&&m.title?m.title+' · Novel Atelier':'Novel Atelier'};
+
+/* ---------- Story map ---------- */
+$('#v-overview .c-map .legend').innerHTML='<span><i style="background:var(--violet)"></i>Tension</span><span><i class="ln"></i>Planned curve</span><span><i style="background:#e58fb4"></i>Crisis·Climax</span><span><i style="background:#5fc4b8"></i>Rest</span><span><i class="dm"></i>Beat</span><span id="mapHint">세로 칸을 누르면 그 장으로 가요</span>';
+renderMap=function(){renderMapCtl();const svg=$('#map');if(!svg||!svg.clientWidth)return;const hint=$('#mapHint');if(hint&&S.eps.length<=40)hint.textContent=`세로 칸을 누르면 그 ${unitN()}로 가요`;
+ const W=Math.max(svg.clientWidth,320),E=S.eps,n=E.length,tg=Math.min(+S.meta.target||0,3000),zoom=mapMode==='zoom'&&n>40,[w0,w1]=mapWin();
+ const c0=zoom?w0:0,N=zoom?Math.max(1,w1-w0+1):Math.max(n,tg,1),c1=c0+N-1,U2=unitN();
+ const L=112,R=14,span=W-L-R,cw=span/N,x=i=>L+(i-c0+.5)*cw,inW=i=>i>=c0&&i<=c1;
+ const B=beatsOf(),mainC=S.chars.filter(c=>c.role!=='기타').slice(0,8),F=S.fores.slice().sort((a,b)=>(b.imp||0)-(a.imp||0)).slice(0,8);
+ let y=0,o='';const lane=(label,h,sub)=>{o+=`<text class="mp-l" x="0" y="${y+14}">${label}</text>${sub?`<text class="mp-s" x="0" y="${y+28}">${sub}</text>`:''}`;const y0=y;y+=h;return y0};
+ /* beats */
+ if(B.length&&tg){const y0=lane('Structure',34,esc(STRUCT[S.meta.structure].n));let lastX=-1e9,row=0;
+  B.forEach(b=>{const i=beatCh(b)-1;if(!inW(i))return;const px=x(i);row=px-lastX<120?1-row:0;lastX=px;o+=`<path class="mp-beat" d="M${px},${y0+8} l5,5 l-5,5 l-5,-5z"><title>${esc(b[0])} · ${i+1}${U2} 근처 · 권장 텐션 ${b[2]}</title></path><text class="mp-bt" x="${px+8}" y="${y0+17+row*12}">${esc(b[0].split(' · ')[0])}</text>`})}
+ /* arcs */
+ if((S.arcs||[]).length&&n){const y0=lane('Arcs',26);arcGroups().forEach((g,k)=>{if(!g.arc||g.b<c0||g.a>c1)return;const a=x(Math.max(g.a,c0))-cw/2+1,b2=x(Math.min(g.b,c1))+cw/2-1;o+=`<rect class="mp-arc${k%2?' o':''}" x="${a}" y="${y0+4}" width="${Math.max(2,b2-a)}" height="18" rx="5"><title>${esc(gName(g))} · ${g.a+1}–${g.b+1}${U2}</title></rect>${b2-a>50?`<text class="mp-at" x="${a+7}" y="${y0+17}">${esc(gName(g)).slice(0,Math.floor((b2-a-10)/7))}</text>`:''}`})}
+ /* tension */
+ const TH=150,ty=lane('Tension',TH+14,'1–10'),yT=t=>ty+6+TH*(1-(t-1)/9);
+ [1,4,7,10].forEach(t=>{o+=`<line class="mp-g" x1="${L-6}" x2="${W-R}" y1="${yT(t)}" y2="${yT(t)}"/><text class="mp-ax" x="${L-10}" y="${yT(t)+4}" text-anchor="end">${t}</text>`});
+ if(tg>n&&!zoom){const a=x(n)-cw/2;o+=`<rect class="mp-todo" x="${a}" y="${ty}" width="${W-R-a}" height="${TH+12}" rx="8"/><text class="mp-tt" x="${a+8}" y="${ty+16}">남은 ${tg-n}${U2}</text>`}
+ if(B.length&&tg){const pts=[];for(let i=c0;i<=Math.min(c1,tg-1);i++){const v=expectT(i);if(v!=null)pts.push([x(i),yT(v)])}if(pts.length>1)o+=`<path class="mp-plan" d="M${pts.map(p=>p.join(',')).join(' L')}"/>`}
+ const ids=[];for(let i=Math.max(c0,0);i<=Math.min(c1,n-1);i++)ids.push(i);
+ if(ids.length){const pts=ids.map(i=>[x(i),yT(+E[i].tension)]);const d=pts.map((p,k)=>{if(!k)return`M${p[0]},${p[1]}`;const q=pts[k-1],m=(p[0]-q[0])/2;return`C${q[0]+m},${q[1]} ${p[0]-m},${p[1]} ${p[0]},${p[1]}`}).join(' ');
+  o+=`<path class="mp-area" d="${d} L${pts.at(-1)[0]},${yT(1)} L${pts[0][0]},${yT(1)}Z"/><path class="mp-line" d="${d}" stroke-width="${cw<5?1.5:2.5}"/>`;
+  if(cw>=5)ids.forEach((i,k)=>{const e=E[i],c=isHot(e.type)?'hot':isRest(e.type)?'rest':'';o+=`<circle class="mp-pt ${c}${e.id===sel.e?' on':''}" cx="${pts[k][0]}" cy="${pts[k][1]}" r="${e.id===sel.e?6:Math.min(4.5,cw/3+1.5)}"/>`})}
+ /* threads */
+ if(F.length){const rh=14,y0=lane('Threads',F.length*rh+10,`${S.fores.length}개 중 중요도순`);
+  F.forEach((f,k)=>{const p=epIdx(f.plant),q=epIdx(f.payoff),yy=y0+8+k*rh;if(p<0)return;const a=Math.max(p,c0),bq=q>=0?q:Math.max(n-1,p);if(bq<c0||a>c1)return;const xa=x(a),xb=x(Math.min(bq,c1));
+   o+=`<g><title>${esc(f.title||'복선')} · ${p+1}${U2}에 심음${q>=0?` → ${q+1}${U2} 회수`:' · 회수 미정'}</title><line class="mp-th${q<0?' open':''}" x1="${xa}" x2="${xb}" y1="${yy}" y2="${yy}"/>${inW(p)?`<circle class="mp-pl" cx="${x(p)}" cy="${yy}" r="3.5"/>`:''}${q>=0&&inW(q)?`<path class="mp-po" d="M${x(q)},${yy-4.5} l4.5,4.5 l-4.5,4.5 l-4.5,-4.5z"/>`:''}${q<0?`<text class="mp-q" x="${xb+6}" y="${yy+4}">?</text>`:''}</g>`});
+  const notes=(S.meta.notes||[]).filter(t=>!t.done&&+t.due>0);notes.forEach(t=>{const i=+t.due-1;if(!inW(i))return;o+=`<path class="mp-flag" d="M${x(i)},${y0+2} v${F.length*rh+6} M${x(i)},${y0+2} h7 l-2,3 l2,3 h-7"><title>메모 · ${i+1}${U2}: ${esc(t.text)}</title></path>`})}
+ /* characters */
+ if(mainC.length&&n){const rh=13,y0=lane('Characters',mainC.length*rh+10,'■ POV');
+  mainC.forEach((c,k)=>{const yy=y0+5+k*rh;o+=`<text class="mp-cn" x="${L-10}" y="${yy+9}" text-anchor="end">${esc((c.name||'?').slice(0,9))}</text>`;
+   ids.forEach(i=>{const e=E[i];if(!e.chars.includes(c.id))return;const pov=e.pov===c.id;o+=`<rect class="mp-ch${pov?' pov':''}" x="${x(i)-Math.max(1,cw/2-1)}" y="${yy+1}" width="${Math.max(1.5,cw-2)}" height="9" rx="2" style="${pov?`fill:${esc(c.color||'#8b77f0')}`:''}"/>`})})}
+ /* reader knowledge */
+ if(n){const y0=lane('Reader',30,'새 정보 · 질문');ids.forEach(i=>{const e=E[i],k=String(e.learnR||'').split('\n').filter(s=>s.trim()).length;if(k)o+=`<rect class="mp-kn" x="${x(i)-Math.max(1,cw/2-2)}" y="${y0+22-Math.min(4,k)*5}" width="${Math.max(1.5,cw-4)}" height="${Math.min(4,k)*5}" rx="1.5"><title>${i+1}${U2}: 독자가 새로 알게 된 것 ${k}개</title></rect>`;
+   if(S.questions.some(q=>q.raised===e.id))o+=`<text class="mp-qr" x="${x(i)}" y="${y0+9}" text-anchor="middle">?</text>`;if(S.questions.some(q=>q.answer===e.id))o+=`<text class="mp-qa" x="${x(i)}" y="${y0+9}" text-anchor="middle">!</text>`})}
+ /* axis + hit areas */
+ const ya=y;y+=20;const step=[1,2,5,10,20,25,50,100,200,500].find(v=>v*cw>=28)||1000;for(let i=c0;i<=c1;i++){if((i+1)%step&&i!==c0)continue;o+=`<text class="mp-ax" x="${x(i)}" y="${ya+14}" text-anchor="middle">${i+1}</text>`}
+ ids.forEach(i=>{const on=E[i].id===sel.e;o=`<rect data-i="${i}" class="mp-hit${on?' on':''}" x="${x(i)-cw/2}" y="0" width="${cw}" height="${ya}"><title>${i+1}${U2} ${esc(E[i].title)} · 텐션 ${E[i].tension} · ${esc(E[i].type)}</title></rect>`+o});
+ if(!n)o+=`<text class="mp-tt" x="${L}" y="${ty+TH/2}">첫 ${U2}를 만들면 여기에 흐름이 그려져요.</text>`;
+ svg.setAttribute('height',y);svg.setAttribute('viewBox',`0 0 ${W} ${y}`);svg.innerHTML=o};
+
+/* ---------- Flow check: categories + my notes ---------- */
+const FCATS=[['all','전체','자동 점검 결과와 내 메모를 한 번에 봐요.'],['fore','복선','심은 떡밥을 회수했는지, 너무 오래 방치하지 않았는지 봐요.'],['char','인물 변화','인물이 너무 오래 안 나오는지, 목표와 변화의 축이 비었는지 봐요.'],['plot','상황 변화','매 장 무엇이 달라졌는지, 엔딩 훅과 독자 보상이 있는지 봐요.'],['know','독자 정보','독자가 무엇을 알고 모르는지, 열린 질문이 너무 오래 가는지 봐요.'],['pace','리듬·구조','텐션이 한쪽으로 쏠리거나 평평한지, 고른 전개 방식의 지점과 맞는지 봐요.'],['len','분량·진행','장별 분량과 원고 진행 상태를 봐요.']];
+let fcat='all';
+const catOf=x=>{const t=String(x.t||'');if(x.cat)return x.cat;if(/복선|떡밥/.test(t))return'fore';if(/질문|알게|정보/.test(t))return'know';if(S.chars.some(c=>c.name&&t.startsWith(c.name+':'))||/등장|인물/.test(t))return'char';if(/텐션|속도|완급|정점|클라이맥스|비트|구조|곡선/.test(t))return'pace';if(/글자|분량|업로드|연재|비축|단어|초고/.test(t))return'len';return'plot'};
+{const a=diagnose;diagnose=function(){const o=a(),E=S.eps,n=E.length,U2=unitN();
+ for(const c of S.chars){if(c.role==='기타'||c.role==='조연')continue;if(!String(c.goal||'').trim()||!String(c.arc||'').trim())o.push({lv:'info',cat:'char',t:`${c.name||'이름 없는 인물'}: ${!String(c.goal||'').trim()?'목표':'변화의 축(처음 → 끝)'}이 비어 있어요. 인물이 왜 움직이는지 정해 두면 장면이 쉬워져요.`,q:`${c.name}(${c.role})의 목표와 처음→끝 변화의 축을 내 작품 흐름에 맞게 제안해 줘.`})}
+ const B=beatsOf(),tg=+S.meta.target||0;if(B.length&&tg)for(const b of B){const i=beatCh(b)-1;if(i>=n||b[2]<7)continue;let mx=0;for(let k=Math.max(0,i-2);k<=Math.min(n-1,i+2);k++)mx=Math.max(mx,+E[k].tension);if(mx<b[2]-2)o.push({lv:'warn',cat:'pace',ep:i,t:`${b[0]}(${i+1}${U2} 근처): 권장 텐션은 ${b[2]} 정도인데 이 구간 최고가 ${mx}예요. 이 지점의 사건을 키워 보세요.`,q:`${STRUCT[S.meta.structure].n}의 '${b[0]}' 지점(${i+1}${U2} 근처)이 약해. 이 지점에서 무엇이 터져야 할지 내 작품 기준으로 제안해 줘.`})}
+ if(n>=5){const k=E.filter(e=>String(e.learnR||'').trim()).length;if(k<n*.3)o.push({lv:'info',cat:'know',t:`독자가 새로 알게 된 것이 적힌 ${U2}가 ${k}/${n}개예요. Knowledge 탭에 적어 두면 “독자가 지금 아는 것”이 자동으로 모여요.`,q:'내 작품에서 각 장마다 독자가 새로 알게 되는 정보를 정리해 줘.'})}
+ const wt=mk()==='us'?(+S.meta.chWords||0):(+S.meta.wordTarget||0);if(wt){const sh=E.map((e,i)=>[+e.words||0,i]).filter(([w])=>w&&w<wt*.6);if(sh.length)o.push({lv:'info',cat:'len',ep:sh[0][1],t:`${sh.slice(0,6).map(([,i])=>i+1).join(', ')}${U2}: 목표 분량(${wt.toLocaleString()})의 60%가 안 돼요.`,q:'분량이 짧은 장들을 어떻게 보강할지 장면 아이디어를 줘.'})}
+ return o}}
+renderDiag=function(){const d=diagnose();DIAG=d;$('#dN').textContent=d.filter(x=>x.lv==='bad'||x.lv==='warn').length||'';
+ $('#diagMini').innerHTML=d.slice(0,4).map(dgRow).join('')||'<p class="empty">지금은 눈에 띄는 문제가 없어요.</p>';
+ const cnt={};d.forEach(x=>{const c=catOf(x);cnt[c]=(cnt[c]||0)+1});const notes=S.meta.notes||[];notes.forEach(t=>{if(!t.done)cnt['n'+t.cat]=(cnt['n'+t.cat]||0)+1});
+ const fc=$('#fcTabs');if(fc)fc.innerHTML=FCATS.map(([k,l])=>{const c=k==='all'?d.length:(cnt[k]||0),nn=k==='all'?notes.filter(t=>!t.done).length:(cnt['n'+k]||0);return `<button type="button" data-fc="${k}" aria-pressed="${fcat===k}">${l}${c||nn?`<em>${c}${nn?' · ✎'+nn:''}</em>`:''}</button>`}).join('');
+ const list=d.map((x,k)=>[x,k]).filter(([x])=>fcat==='all'||catOf(x)===fcat);const myN=notes.filter(t=>fcat==='all'||t.cat===fcat);const info=FCATS.find(c=>c[0]===fcat);
+ const box=$('#diagList');if(!box)return;const U2=unitN();
+ box.innerHTML=`<p class="fcdesc">${info[2]}</p><div class="fcgrid"><div><h3 class="fch">Auto check · 자동 점검 <em>${list.length}</em></h3>${list.map(([x,k])=>dgRow(x,k)).join('')||'<p class="empty">이 항목에서는 눈에 띄는 문제가 없어요.</p>'}</div>
+ <div><h3 class="fch">My notes · 내 메모 <em>${myN.filter(t=>!t.done).length}</em></h3>
+ <form class="nform" id="nForm"><textarea id="nT" rows="2" placeholder="예: 이 복선은 24장에서 밝힐 예정"></textarea><div class="nrow">${fcat==='all'?`<select id="nC">${FCATS.slice(1).map(([k,l])=>opt(k,l,'fore')).join('')}</select>`:''}<select id="nF"><option value="">관련 복선 (선택)</option>${S.fores.map(f=>opt(f.id,f.title||'복선','')).join('')}</select><input type="number" id="nD" min="1" placeholder="몇 ${U2}에서?"><button class="btn pri sm" type="submit">추가</button></div></form>
+ ${myN.map(t=>{const f=S.fores.find(x=>x.id===t.fore);return `<div class="note1${t.done?' done':''}"><input type="checkbox" data-nd="${t.id}" ${t.done?'checked':''} aria-label="완료"><div><p>${esc(t.text)}</p><span>${fcat==='all'?esc((FCATS.find(c=>c[0]===t.cat)||['','기타'])[1])+' · ':''}${t.due?`${t.due}${U2} 예정`:'시점 미정'}${f?' · 복선 '+esc(f.title):''}${t.due&&+t.due<=S.eps.length&&!t.done?' · <b>지금 써야 할 구간이에요</b>':''}</span></div><button class="btn ic sm" type="button" data-nx="${t.id}" aria-label="메모 지우기">×</button></div>`}).join('')||'<p class="empty">계획이나 기억해 둘 것을 적어 두세요. 예정 장을 적으면 Story map에 깃발로 보여요.</p>'}</div></div>`};
+$('#flTabs').insertAdjacentHTML('afterbegin','<div class="seg sm fcats" id="fcTabs"></div>');
+$('#fcTabs').addEventListener('click',e=>{const b=e.target.closest('[data-fc]');if(!b)return;fcat=b.dataset.fc;flTab='diag';renderFlowTabs();renderDiag()});
+$('#v-flow').addEventListener('submit',e=>{if(e.target.id!=='nForm')return;e.preventDefault();const t=$('#nT').value.trim();if(!t)return;mark(true);
+ S.meta.notes=[...(S.meta.notes||[]),{id:nid('n'),cat:fcat==='all'?($('#nC')?.value||'plot'):fcat,text:t,fore:$('#nF').value,due:+$('#nD').value||0,done:false,ts:Date.now()}];commit({noLists:true});renderDiag();renderMap()});
+$('#v-flow').addEventListener('change',e=>{const id=e.target.dataset?.nd;if(!id)return;mark(true);S.meta.notes=(S.meta.notes||[]).map(t=>t.id===id?{...t,done:e.target.checked}:t);commit({noLists:true});renderDiag()});
+$('#v-flow').addEventListener('click',e=>{const x=e.target.closest('[data-nx]');if(!x)return;mark(true);S.meta.notes=(S.meta.notes||[]).filter(t=>t.id!==x.dataset.nx);commit({noLists:true});renderDiag();renderMap()});
+{const a=renderFlowTabs;renderFlowTabs=function(){a();$('#fcTabs')?.toggleAttribute('hidden',flTab!=='diag')}}
+$('#v-flow .vh p').textContent='자동 점검을 복선 · 인물 변화 · 상황 변화 · 독자 정보 · 리듬 · 분량으로 나눴어요. 항목마다 내 계획을 메모해 둘 수 있어요.';
+
+/* ---------- episode coaching: what Role / Tension / Pace mean ---------- */
+const ROLE_HELP={'도입':['인물과 세계, 이 이야기가 던지는 질문을 소개해요.','2–4','느림~보통'],'사건 발생':['일상을 깨는 사건이 터져 주인공이 움직일 이유가 생겨요.','5–6','보통'],'정보 공개':['독자나 인물이 새 사실을 알게 돼요. Knowledge 탭에 무엇을 알게 됐는지 꼭 적으세요.','4–6','보통'],'관계 변화':['두 인물 사이의 거리나 힘의 균형이 바뀌어요. 로맨스라면 커플 단계도 갱신하세요.','4–6','느림~보통'],'갈등 고조':['장애물이 커지고 실패했을 때의 대가가 올라가요.','6–7','보통~빠름'],'위기':['주인공이 가장 불리해지는 지점이에요.','7–9','빠름'],'반전':['독자가 믿던 것이 뒤집혀요. 앞에 복선이 심겨 있어야 납득돼요.','7–8','보통~빠름'],'클라이맥스':['아크나 작품의 정점. 핵심 갈등이 정면으로 부딪혀요.','9–10','빠름'],'해소':['결과를 정리하고 새 균형을 보여 줘요.','3–5','느림~보통'],'숨 고르기':['고텐션 뒤에 쉬어 가는 장. 감정 정리, 관계 장면, 떡밥 정리에 좋아요.','2–4','느림']};
+const T_HELP=t=>t<=3?'잔잔함 · 일상, 소개, 여운':t<=5?'관심 · 질문이 생기고 작은 갈등이 있어요':t<=7?'긴장 · 걸린 것이 분명하고 갈등이 커져요':t<=9?'위기 · 실패하면 크게 잃어요':'정점 · 모든 것이 걸린 순간';
+const P_HELP=['장면 하나를 길게. 감정과 묘사 중심이에요.','장면 2~3개. 사건과 감정의 균형이에요.','장면 전환이 잦고 사건 위주예요. 문장도 짧아져요.'];
+function epHints(){if(edMode==='arc'||epTab!=='plan')return;const e=S.eps.find(x=>x.id===sel.e);if(!e)return;const i=epIdx(e.id),U2=unitN();const box=$('#epEd');
+ const put=(anchor,id,html)=>{if(!anchor)return;let h=box.querySelector('#'+id);if(!h){h=document.createElement('p');h.className='hint';h.id=id;anchor.closest('.f')?.appendChild(h)}h.innerHTML=html};
+ const r=ROLE_HELP[e.type];put(box.querySelector('#ep-type'),'hRole',r?`${r[0]} <em>권장 텐션 ${r[1]} · 속도 ${r[2]}</em>`:'');
+ const ex=expectT(i),bt=beatAt(i);put(box.querySelector('#ep-tension'),'hTen',`<b>${e.tension}</b> ${T_HELP(+e.tension)}${ex!=null?` <em>${esc(bt?.[0]||'')} 구간 · 계획 곡선 기준 ${Math.round(ex)} 안팎</em>`:''}`);
+ put(box.querySelector('[data-pace]'),'hPace',P_HELP[e.pace]||'');
+ if(!box.querySelector('#hTop')){box.querySelector('.seg.tabs')?.insertAdjacentHTML('afterend',`<p class="hint top" id="hTop">한 ${U2}를 설계할 때는 <b>역할 → 달라진 것 → 독자 보상 → 엔딩 훅</b> 순서로 정하면 빨라요. Beats 탭에서 이어서 채워요.</p>`)}}
+{const a=renderEpEd;renderEpEd=function(){a();epHints()}}
+$('#epEd').addEventListener('input',()=>requestAnimationFrame(epHints));$('#epEd').addEventListener('change',()=>requestAnimationFrame(epHints));$('#epEd').addEventListener('click',()=>requestAnimationFrame(epHints));
+
+/* ---------- Knowledge: what the reader knows as of a chapter ---------- */
+let kAt=-1;
+{const a=renderLedger;renderLedger=function(){a();const box=$('#thKnow');if(!box)return;const E=S.eps,n=E.length,U2=unitN();if(!n)return;const at=kAt<0||kAt>=n?n-1:kAt;
+ const known=[],byC={};for(let i=0;i<=at;i++){String(E[i].learnR||'').split('\n').map(s=>s.replace(/^[-·•\s]+/,'').trim()).filter(Boolean).forEach(s=>known.push([i,s]));
+  String(E[i].learnC||'').split(/\n|\s\/\s/).map(s=>s.trim()).filter(Boolean).forEach(s=>{const m=s.match(/^([^:：]{1,12})[:：]\s*(.+)$/);const k=m?m[1].trim():'기타';(byC[k]=byC[k]||[]).push([i,m?m[2]:s])})}
+ const openQ=S.questions.filter(q=>{const r=epIdx(q.raised),w=epIdx(q.answer);return r>=0&&r<=at&&(w<0||w>at)}),hidden=S.fores.filter(f=>{const p=epIdx(f.plant),q=epIdx(f.payoff);return p>=0&&p<=at&&(q<0||q>at)});
+ box.insertAdjacentHTML('afterbegin',`<div class="kset"><div class="kshd"><h3>As of · 기준</h3><select id="kAt">${E.map((e,i)=>opt(i,`${i+1}${U2} ${e.title}`.slice(0,34),at)).join('')}</select><span class="note">화마다 Knowledge 탭에 적은 내용이 자동으로 모여요.</span></div>
+ <div class="kcols"><section><h4>Reader knows · 독자가 아는 것 <em>${known.length}</em></h4>${known.slice().reverse().map(([i,s])=>`<p><b>${i+1}${U2}</b>${esc(s)}</p>`).join('')||'<p class="empty">아직 기록이 없어요.</p>'}</section>
+ <section><h4>Still hidden · 아직 모르는 것 <em>${openQ.length+hidden.length}</em></h4>${openQ.map(q=>`<p><b>질문</b>${esc(q.q)} <i>${epIdx(q.raised)+1}${U2}부터</i></p>`).join('')}${hidden.map(f=>`<p><b>복선</b>${esc(f.title||'')} <i>${epIdx(f.plant)+1}${U2}에 심음</i></p>`).join('')||(!openQ.length?'<p class="empty">열린 질문과 숨은 복선이 없어요.</p>':'')}</section>
+ <section><h4>Characters know · 인물별로 아는 것</h4>${Object.entries(byC).map(([k,v])=>`<div class="kc"><b>${esc(k)}</b>${v.slice(-4).reverse().map(([i,s])=>`<p><i>${i+1}${U2}</i>${esc(s)}</p>`).join('')}</div>`).join('')||'<p class="empty">“이름: 알게 된 것” 형식으로 적으면 인물별로 모여요.</p>'}</section></div></div><h3 class="fch" style="margin-top:22px">Timeline · 시간순 기록</h3>`)}}
+$('#thKnow').addEventListener('change',e=>{if(e.target.id==='kAt'){kAt=+e.target.value;renderLedger()}});
+{const b=$('#thTabs [data-th="know"]');if(b)b.textContent='Reader knowledge';}
+
+/* ---------- table: cells read like text; double-click to edit ---------- */
+function lockCells(){document.querySelectorAll('#epTable input.cell').forEach(i=>{if(document.activeElement!==i)i.readOnly=true})}
+{const a=renderEpTable;renderEpTable=function(){a();lockCells()}}
+{const a=updateEpRow;updateEpRow=function(id){a(id);lockCells()}}
+$('#epTable').addEventListener('click',e=>{const i=e.target.closest('input.cell');if(i&&i.readOnly){const r=i.closest('.erow');if(r)openPanel(r.dataset.row)}},true);
+$('#epTable').addEventListener('dblclick',e=>{const i=e.target.closest('input.cell');if(!i)return;i.readOnly=false;i.focus();i.select?.()});
+$('#epTable').addEventListener('keydown',e=>{const i=e.target.closest('input.cell');if(i&&i.readOnly&&e.key==='Enter'){e.preventDefault();i.readOnly=false;i.select?.()}});
+$('#epTable').addEventListener('focusout',e=>{const i=e.target.closest('input.cell');if(i)i.readOnly=true});
+{const p=$('#v-episodes .vh p');if(p)p.textContent='한 줄에 한 장씩 훑어봐요. 줄을 누르면 옆에 자세한 칸이 열리고, 칸을 두 번 누르면 바로 고칠 수 있어요.'}
+
+/* ---------- small cleanups ---------- */
+document.querySelector('#banner')?.setAttribute('style','display:none!important');
+if(!hasBook())document.documentElement.classList.add('nobook');
+
+window.NA={naGet,naPut,nadb,openLockSetup,lockNow,get S(){return S},get view(){return view},get LIB(){return LIB},get sel(){return sel},go,openSetup,hasBook,createBook,openBook,renderLibrary,diagnose,renderAll,askAI,claudePrompt,trashBook,restoreBook,saveBook,readBook,folderWrite,get isSample(){return isSample},setEpTab:t=>{epTab=t},revealEp,mark,commit};
+if(lockCfg()&&sessionStorage.getItem('na-unlocked')!=='1')showLock();
 
 $('#ask').value=draft;
 renderAll();
