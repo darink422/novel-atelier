@@ -2,8 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/; manifest-src 'self'; media-src 'none'; object-src 'none'; frame-src https://accounts.google.com/gsi/; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#8b77f0">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1531,6 +1531,12 @@ html.phone #rail .rhd span{display:none}
 html.phone .rail{background:var(--surface)!important}
 #fdBar{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;z-index:70;display:flex;align-items:center;gap:14px;padding:10px 12px 10px 18px;border-radius:14px;background:var(--surface);box-shadow:0 0 0 1px var(--line);font-size:14px}
 #fdBar[hidden]{display:none}
+#gdSt{display:block;font-size:11px;margin-top:4px;color:var(--mut)}
+#gdSt.warn{color:light-dark(#b7791f,#f0c060)}
+.syfold{padding:14px 20px!important}
+.syfold summary{cursor:pointer;font-size:13px;color:var(--mut);font-weight:550}
+.syfold .sypanel{padding:10px 0 0}
+.syfold .sypanel h2{display:none}
 </style>
 </head>
 <body>
@@ -3652,7 +3658,7 @@ VIEWS.push('guide');VIEW_T.guide='How to use';
 {const a=aiBar;aiBar=function(c){return a(c).replace('</div><div class="btns">',`<button type="button" class="glink" data-gguide>사용법 보기</button></div><div class="btns">`)}}
 document.addEventListener('click',e=>{if(e.target.closest('[data-gguide]'))go('guide')});
 
-const NA_BUILD='1797707716';
+const NA_BUILD='1797747718';
 /* ===================== v11 · friendly length, merged analysis, timeline, home ===================== */
 /* ---------- length: pick roughly, we calculate ---------- */
 function lenCalcUS(st){const w=+st.words||0,t=+st.target||1,chw=Math.round(w/t/50)*50,bk=+st.books||1,P=paperOf(w,true);
@@ -3957,6 +3963,147 @@ setTimeout(async()=>{if(FOLDER&&!(await folderOk(false)))folderNeeds=true;syFdBa
 addEventListener('focus',()=>setTimeout(async()=>{if(FOLDER&&!(await folderOk(false))){folderNeeds=true;syFdBar()}},600));
 /* layout follows the device itself: a PC always opens in the PC layout, a phone in the phone layout (never synced, never remembered from another visit) */
 {const m=syKind()==='휴대폰'?'phone':'pc';if(uiMode!==m){uiMode=m;try{localStorage.setItem(MODE_K,m)}catch{}applyMode();try{renderAll()}catch{}}}
+
+/* ================= v13 · Google Drive automatic sync (sign in once; PC, tablet, phone) ================= */
+const GD_SCOPE='https://www.googleapis.com/auth/drive.file',GD_FOLDER='Novel Atelier 동기화',GD_API='https://www.googleapis.com/drive/v3',GD_UP='https://www.googleapis.com/upload/drive/v3';
+const GD={tok:null,exp:0,client:null,busy:false,want:false,err:''};
+try{const t=JSON.parse(localStorage.getItem('na-gd-tok')||'null');if(t&&t.exp>Date.now()+60000){GD.tok=t.tok;GD.exp=t.exp}}catch{}
+LIB.gd=LIB.gd&&typeof LIB.gd==='object'?LIB.gd:{};LIB.gdAt=LIB.gdAt&&typeof LIB.gdAt==='object'?LIB.gdAt:{};LIB.gdRest=LIB.gdRest&&typeof LIB.gdRest==='object'?LIB.gdRest:{};
+const gdOn=()=>!!(LIB.gd.clientId&&LIB.gd.on);
+const gdLive=()=>!!(GD.tok&&GD.exp>Date.now()+60000);
+
+/* load Google's sign-in script only when Drive sync is set up */
+let gdLib=null;
+function gdLoad(){if(window.google?.accounts?.oauth2)return Promise.resolve();if(gdLib)return gdLib;
+ gdLib=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>res();s.onerror=()=>{gdLib=null;rej(new Error('load'))};document.head.appendChild(s)});return gdLib}
+function gdClient(){if(GD.client)return GD.client;
+ GD.client=google.accounts.oauth2.initTokenClient({client_id:LIB.gd.clientId,scope:GD_SCOPE,
+  callback:r=>{if(r?.access_token&&google.accounts.oauth2.hasGrantedAllScopes(r,GD_SCOPE)){GD.tok=r.access_token;GD.exp=Date.now()+(+r.expires_in||3600)*1000;GD.err='';
+    try{localStorage.setItem('na-gd-tok',JSON.stringify({tok:GD.tok,exp:GD.exp}))}catch{}
+    if(!LIB.gd.on){LIB.gd.on=true;saveLib();toast('Google Drive와 연결했어요 ✦ 이제 알아서 맞춰요')}gdBar();gdSync(true)}
+   else{GD.err='Google Drive 권한을 받지 못했어요';gdBar();renderLibrary()}},
+  error_callback:e=>{GD.err=e?.type==='popup_closed'?'':e?.type==='popup_failed_to_open'?'팝업이 막혔어요. 이 사이트의 팝업을 허용해 주세요':'Google 연결이 취소됐어요';gdBar();renderLibrary()}});return GD.client}
+/* must run inside a tap or click (browsers block the Google window otherwise) */
+async function gdSignIn(first){if(!LIB.gd.clientId){gdSetup();return}try{await gdLoad()}catch{toast('Google 로그인 스크립트를 불러오지 못했어요. 인터넷을 확인해 주세요');return}
+ gdClient().requestAccessToken({prompt:first?'consent':'',login_hint:LIB.gd.email||undefined})}
+
+/* Drive REST helpers */
+async function gdFetch(url,opt={}){if(!gdLive())throw new Error('auth');const r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+GD.tok,...(opt.headers||{})}});
+ if(r.status===401){GD.tok=null;GD.exp=0;try{localStorage.removeItem('na-gd-tok')}catch{}gdBar();throw new Error('auth')}
+ if(!r.ok)throw new Error('http '+r.status);return r}
+const gdq=s=>s.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+async function gdFolder(){if(LIB.gd.folder){try{const r=await (await gdFetch(`${GD_API}/files/${LIB.gd.folder}?fields=id,trashed`)).json();if(r.id&&!r.trashed)return r.id}catch(e){if(e.message==='auth')throw e}}
+ const q=encodeURIComponent(`mimeType='application/vnd.google-apps.folder' and name='${gdq(GD_FOLDER)}' and trashed=false`);
+ const l=await (await gdFetch(`${GD_API}/files?q=${q}&fields=files(id)&spaces=drive`)).json();let id=l.files?.[0]?.id;
+ if(!id){const c=await (await gdFetch(`${GD_API}/files?fields=id`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:GD_FOLDER,mimeType:'application/vnd.google-apps.folder'})})).json();id=c.id}
+ LIB.gd.folder=id;saveLib();return id}
+async function gdList(folder){const out=[];let pt='';do{const q=encodeURIComponent(`'${folder}' in parents and trashed=false`);
+  const r=await (await gdFetch(`${GD_API}/files?q=${q}&fields=nextPageToken,files(id,name,appProperties,modifiedTime)&pageSize=200&spaces=drive${pt?'&pageToken='+pt:''}`)).json();out.push(...(r.files||[]));pt=r.nextPageToken||''}while(pt);return out}
+async function gdPut(fileId,meta,text){const b='na'+Math.random().toString(36).slice(2);
+ const body=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${text}\r\n--${b}--`;
+ const r=await gdFetch(fileId?`${GD_UP}/files/${fileId}?uploadType=multipart&fields=id`:`${GD_UP}/files?uploadType=multipart&fields=id`,{method:fileId?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body});return (await r.json()).id}
+async function gdGet(fileId){return (await gdFetch(`${GD_API}/files/${fileId}?alt=media`)).json()}
+async function gdMeta(fileId,props){await gdFetch(`${GD_API}/files/${fileId}?fields=id`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({appProperties:props})})}
+
+/* one book = one readable file (same format as the Claude export, so Claude can read it from Drive too) */
+const gdName=(s,id)=>fsafe(s.meta?.title)+'_'+id.slice(2,6)+'.json';
+const gdText=(id,ts,S2)=>JSON.stringify({kind:'novel-atelier-book',version:1,exportedAt:new Date(ts).toISOString(),bookId:id,title:S2.meta?.title||'',unit:S2.meta?.market==='us'?'chapter':'episode',ts,S:S2});
+async function gdKeepCopy(S2,ts,why){const cid=nid('b'),now=Date.now(),cs=JSON.parse(JSON.stringify(S2));try{localStorage.setItem(BKP+cid,JSON.stringify({ts,S:cs}))}catch{}await naPut('books',{id:cid,ts,S:cs});
+ LIB.trash.unshift({id:cid,created:now,...bookInfo(normalize(JSON.parse(JSON.stringify(cs)))),title:(cs.meta?.title||'제목 없음')+' ('+why+')',updated:ts,deleted:now})}
+async function gdStore(id,ts,S2,info){const s=normalize(JSON.parse(JSON.stringify(S2)));try{localStorage.setItem(BKP+id,JSON.stringify({ts,S:s}))}catch{}await naPut('books',{id,ts,S:JSON.parse(JSON.stringify(s))});
+ const e=LIB.books.find(b=>b.id===id),inf={...bookInfo(s),updated:ts};if(e)Object.assign(e,inf);else LIB.books.push({id,created:info?.created||ts,...inf});
+ if(id===LIB.cur&&hasBook()){S=s;dirty=false;return true}return false}
+
+let gdLastRun=0;
+async function gdSync(force){if(!gdOn()||!gdLive()||GD.busy)return;if(!force&&Date.now()-gdLastRun<20000)return;GD.busy=true;gdLastRun=Date.now();gdBar();
+ let up=0,down=0,kept=0,reload=false;
+ try{syFlush();const folder=await gdFolder();const files=await gdList(folder);const R={};
+  for(const f of files){const p=f.appProperties||{};if(!p.naId)continue;if(!R[p.naId]||(+p.naTs||0)>(+R[p.naId].appProperties.naTs||0))R[p.naId]=f}
+  const ids=new Set([...LIB.books.map(b=>b.id),...Object.keys(R)]);
+  for(const id of ids){const f=R[id],rp=f?.appProperties||{},rts=+rp.naTs||0,base=LIB.gdAt[id]||0;
+   const inTrash=LIB.trash.find(t=>t.id===id);let lb=LIB.books.find(b=>b.id===id);
+   /* trash state: whichever side changed it last wins (always restorable) */
+   if(f){const rT=rp.naTrash==='1',rTT=+rp.naTrashTs||0,lT=!!inTrash,lTT=lT?(inTrash.deleted||0):(LIB.gdRest[id]||0);
+    if(lT!==rT&&(lb||lT)){if(lTT>rTT)await gdMeta(f.id,{naTrash:lT?'1':'0',naTrashTs:String(lTT)});
+     else if(rT&&lb){if(id===LIB.cur){LIB.cur=null;S=normalize(blankStory());isSample=true;reload=true}LIB.books=LIB.books.filter(x=>x.id!==id);LIB.trash.unshift({...lb,deleted:rTT||Date.now()});continue}
+     else if(!rT&&lT){LIB.trash=LIB.trash.filter(x=>x.id!==id);const t={...inTrash};delete t.deleted;LIB.books.unshift(t);LIB.gdRest[id]=rTT;lb=t}}
+    else if(lT&&rT)continue;
+    if(rT&&!lb)continue}
+   else if(inTrash)continue;
+   if(LIB.trash.some(t=>t.id===id))continue;
+   const loc=lb?await readBook(id):null,lts=loc?.ts||0;
+   if(f&&rts>base&&rts>lts){/* Drive has newer work */
+    const o=await gdGet(f.id);if(!o?.S||!Array.isArray(o.S.eps))continue;
+    if(loc&&lts>base)/* both changed: keep this device's version too */{await gdKeepCopy(loc.S,lts,'동기화 전 이 기기 사본');kept++}
+    if(await gdStore(id,rts,o.S))reload=true;LIB.gdAt[id]=rts;down++}
+   else if(loc&&lts>Math.max(base,rts)){/* this device has newer work */
+    if(f&&rts>base){try{const o=await gdGet(f.id);if(o?.S)await gdKeepCopy(o.S,rts,'다른 기기 사본');kept++}catch{}}
+    await gdPut(f?.id,{name:gdName(loc.S,id),...(f?{}:{parents:[folder]}),mimeType:'application/json',appProperties:{naId:id,naTs:String(lts)}},gdText(id,lts,loc.S));LIB.gdAt[id]=lts;up++}
+   else if(f&&lb&&rts===lts)LIB.gdAt[id]=lts}
+  if(!LIB.gd.email){try{const a=await (await gdFetch(`${GD_API}/about?fields=user(emailAddress)`)).json();if(a?.user?.emailAddress)LIB.gd.email=a.user.emailAddress}catch{}}
+  LIB.gd.last=Date.now();GD.err='';saveLib();if(reload){fixSel();renderAll();if(!hasBook()&&view!=='home')go('library')}
+  if(down||kept)toast(`Drive에서 받아왔어요 ✦ ${down}개${kept?` · 겹친 ${kept}개는 휴지통에 사본으로 남겼어요`:''}`)}
+ catch(e){GD.err=e.message==='auth'?'':'Drive와 맞추지 못했어요. 잠시 뒤 다시 해요'}
+ finally{GD.busy=false;gdBar();if(view==='library')renderLibrary()}}
+
+/* trash/restore mark the Drive file right away */
+{const a=trashBook;trashBook=async function(id){await a(id);setTimeout(()=>gdSync(true),300)}}
+{const a=restoreBook;restoreBook=function(id){LIB.gdRest[id]=Date.now();a(id);setTimeout(()=>gdSync(true),300)}}
+/* save → push soon; open/focus → pull */
+{const a=saveBook;let t=0;saveBook=function(){a();if(gdOn()){clearTimeout(t);t=setTimeout(()=>gdSync(true),8000)}}}
+setInterval(()=>gdSync(false),60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')gdSync(true);else if(gdOn()&&gdLive()){syFlush();gdSync(true)}});
+addEventListener('focus',()=>gdSync(false));
+setTimeout(()=>gdSync(true),1500);
+/* the Google token lasts about an hour; when it has run out, renew on the next tap (a Google window may flash for a moment) */
+function gdRenewOnTap(e){if(!gdOn()||gdLive()||GD.want)return;if(e.target.closest?.('#modal,#lockScr'))return;GD.want=true;gdSignIn(false);setTimeout(()=>GD.want=false,15000)}
+document.addEventListener('pointerup',gdRenewOnTap,true);
+if(gdOn())gdLoad().catch(()=>{});
+
+/* small status line in the left nav footer */
+function gdBar(){const el=$('#saveSt');if(!el||!gdOn())return;let d=$('#gdSt');if(!d){el.insertAdjacentHTML('afterend','<span class="status" id="gdSt"></span>');d=$('#gdSt')}
+ d.textContent=GD.busy?'Drive 맞추는 중…':!gdLive()?'Drive · 화면을 누르면 다시 연결':GD.err?'Drive · '+GD.err:'Drive 동기화 · '+ago2(LIB.gd.last);d.classList.toggle('warn',!gdLive()||!!GD.err)}
+setInterval(gdBar,30000);
+
+/* setup: client ID once, then sign in */
+function gdSetup(){const b=modal(`<h3>Google Drive 동기화 설정</h3><p class="note">처음 한 번만 해요. Google Cloud에서 만든 <b>클라이언트 ID</b>를 붙여 넣어 주세요. 끝자리가 <code>.apps.googleusercontent.com</code>이에요.</p>
+ <label class="f"><span>클라이언트 ID</span><input type="text" id="gdCid" autocomplete="off" spellcheck="false" value="${esc(LIB.gd.clientId||'')}" placeholder="1234…-abcd….apps.googleusercontent.com"></label>
+ <p class="note">만드는 방법은 <b>How to use → Google Drive 자동 동기화</b>에 있어요.</p>
+ <div class="btns end"><button class="btn" type="button" data-mx="0">취소</button><button class="btn pri" type="button" data-gd="go">저장하고 Google로 연결</button></div>`);
+ b.onclick=e=>{const t=e.target.closest('[data-mx],[data-gd]');if(!t)return;if(t.dataset.mx==='0'){closeModal();return}
+  const v=$('#gdCid').value.trim();if(!/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(v)){toast('클라이언트 ID 모양이 아니에요. 다시 복사해 주세요');return}
+  if(v!==LIB.gd.clientId){LIB.gd={clientId:v};GD.client=null}saveLib();closeModal();gdSignIn(true)}}
+async function gdOff(){const ok=await confirmBox('Drive 동기화를 끌까요?','<p>이 기기만 연결을 끊어요. 작품은 이 기기와 Drive에 그대로 남아요.</p>','끄기');if(!ok)return;
+ try{if(GD.tok&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(GD.tok,()=>{})}catch{}GD.tok=null;GD.exp=0;try{localStorage.removeItem('na-gd-tok')}catch{}LIB.gd.on=false;saveLib();$('#gdSt')?.remove();renderLibrary()}
+
+/* My novels panel: Drive first, the code way folds away */
+{const a=renderLibrary;renderLibrary=function(){a();const side=$('#libBody .libside');if(!side)return;const on=gdOn(),live=gdLive();
+ const html=`<section class="lpanel gdpanel"><h2>Google Drive · 자동 동기화</h2>${on?`
+  <ul class="safe"><li><i class="${live&&!GD.err?'ok':'no'}"></i><span><b>${live?(GD.busy?'맞추는 중…':'켜져 있어요'):'잠깐 끊겼어요'}</b>${live?`마지막으로 맞춘 때 ${ago2(LIB.gd.last)}${LIB.gd.email?' · '+esc(LIB.gd.email):''}`:'Google 로그인이 한 시간마다 끝나요. 화면을 아무 데나 누르면 다시 이어져요.'}${GD.err?' · '+esc(GD.err):''}</span></li></ul>
+  <div class="btns">${live?'<button class="btn sm" type="button" id="gdNow">지금 맞추기</button>':'<button class="btn pri sm" type="button" id="gdIn">다시 연결</button>'}<button class="btn sm" type="button" id="gdOffB">끄기</button></div>
+  <p class="note">PC·태블릿·휴대폰에서 같은 Google 계정으로 한 번씩 연결해 두면, 열 때와 고칠 때 알아서 주고받아요. Drive의 <b>${GD_FOLDER}</b> 폴더에 작품마다 파일 하나씩 있어요. 이 사이트는 그 폴더 말고는 Drive를 볼 수 없어요.</p>`
+  :`<p class="note">Google 계정으로 한 번 연결하면 PC·태블릿·휴대폰이 <b>알아서</b> 같은 작품을 맞춰요. 받기·보내기 버튼을 누를 필요가 없어요.</p><div class="btns"><button class="btn pri sm" type="button" id="gdSet">${LIB.gd.clientId?'Google로 연결':'설정하고 연결'}</button></div>`}</section>`;
+ const sy=side.querySelector('.sypanel');if(sy){sy.insertAdjacentHTML('beforebegin',html);if(on&&!LIB.syncCode)sy.remove();else if(on){const d=document.createElement('details');d.className='lpanel syfold';d.innerHTML='<summary>코드로 주고받기 (예전 방식)</summary>';sy.replaceWith(d);d.appendChild(sy);sy.classList.remove('lpanel')}}else side.insertAdjacentHTML('beforeend',html)}}
+$('#v-library').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.id==='gdSet'){if(LIB.gd.clientId)gdSignIn(true);else gdSetup()}else if(t.id==='gdIn')gdSignIn(false);else if(t.id==='gdNow')gdSync(true);else if(t.id==='gdOffB')gdOff()});
+
+/* with Drive sync on, the PC folder reminder is not needed */
+{const a=syFdBar;syFdBar=function(){a();if(gdOn())$('#fdBar').hidden=true}}
+
+/* How to use: the one-time Google Cloud setup */
+{const a=renderGuide;renderGuide=function(){a();const safe=$('#guideBody .gwrap .gsafe');if(!safe)return;
+ safe.insertAdjacentHTML('beforebegin',`<section class="gstep" id="gGd"><div class="gnum">G</div><div class="gbody"><h2>Google Drive 자동 동기화</h2><p class="glead">처음 한 번 Google Cloud에서 <b>클라이언트 ID</b>를 만들어요. 무료이고 10분쯤 걸려요. 그다음부터는 기기마다 Google로 한 번 연결하면 끝이에요.</p>
+  <h3>1. 클라이언트 ID 만들기 (PC에서, 한 번만)</h3><ol class="gl">
+  <li><b>console.cloud.google.com</b>에 Drive를 쓰는 Google 계정으로 들어가요. 처음이면 약관에 동의해요.</li>
+  <li>위쪽 프로젝트 선택 → <b>새 프로젝트</b> → 이름 <code>Novel Atelier</code> → 만들기. 만든 프로젝트가 선택됐는지 확인해요.</li>
+  <li>검색창에 <b>Google Drive API</b> → 들어가서 <b>사용</b>을 눌러요.</li>
+  <li>왼쪽 메뉴 <b>API 및 서비스 → OAuth 동의 화면</b>(또는 <b>Google 인증 플랫폼</b>) → <b>시작하기</b>. 앱 이름 <code>Novel Atelier</code>, 지원 이메일은 내 Gmail, 대상은 <b>외부</b>, 연락처 이메일도 내 Gmail → 동의 → 만들기.</li>
+  <li><b>대상</b>(Audience) 메뉴 → 테스트 사용자 → <b>Add users</b>에 내 Gmail을 넣고 저장해요.</li>
+  <li><b>클라이언트</b>(Clients) 메뉴 → <b>클라이언트 만들기</b> → 유형 <b>웹 애플리케이션</b> → 이름 아무거나 → <b>승인된 JavaScript 원본</b>에 <code>https://darink422.github.io</code> 추가 → 만들기.</li>
+  <li>나오는 <b>클라이언트 ID</b>(…apps.googleusercontent.com)를 복사해요. 비밀번호가 아니라서 남이 봐도 괜찮지만, 클라이언트 보안 비밀번호(secret)는 필요 없어요.</li></ol>
+  <h3>2. 기기마다 연결 (PC · 태블릿 · 휴대폰)</h3><ol class="gl"><li>My novels → <b>Google Drive · 자동 동기화</b> → <span class="gbtn">설정하고 연결</span> → 클라이언트 ID 붙여넣기 → <b>저장하고 Google로 연결</b>.</li><li>Google 창에서 내 계정을 고르고, “Google에서 확인하지 않은 앱” 화면이 나오면 <b>계속</b>을 눌러요(내가 만든 앱이라 그래요). Drive 권한을 허용해요.</li><li>끝. 이제 열 때, 고칠 때, 다른 창에 갔다 올 때 알아서 맞춰요.</li></ol>
+  <p class="gtip">Google 로그인은 한 시간마다 끝나요. 그 뒤 화면을 처음 누를 때 Google 창이 잠깐 떴다 사라지며 다시 이어져요. 더 최근에 고친 쪽이 남고, 두 기기에서 따로 고친 게 겹치면 다른 쪽은 휴지통에 사본으로 남아요. 휴지통으로 옮긴 작품은 다른 기기에서도 휴지통으로 가고, 언제든 되살릴 수 있어요.</p></div></section>`)}}
+Object.assign(window.NA||{},{gdSync,GD,gdOn});
 
 $('#ask').value=draft;
 renderAll();
